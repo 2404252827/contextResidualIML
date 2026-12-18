@@ -12,9 +12,7 @@ VARIANTS = [
     "no_consistency",
     "no_seg",
     "no_transformer",
-    "no_clip",
     "train_base",
-    "from_scratch",
 ]
 SEEDS = [42, 43, 44]
 
@@ -207,8 +205,7 @@ def main() -> None:
     lines = [
         "# Ablation Summary",
         "",
-        "统一协议：seeds 42/43/44；冻结基础分支消融为 5 epoch；train_base/from_scratch 区分基础分支是否训练；评估使用 5 个 20-read view。",
-        "from_scratch 最多 20 epoch + early stopping，但三个 seed 的最优 epoch 分别为 4、5、4，因此其优势不依赖额外训练轮数。",
+        "统一协议：seeds 42/43/44；冻结基础分支消融为 5 epoch；train_base 区分基础分支是否训练；评估使用 5 个 20-read view。",
         "",
         "| Variant | Cfg epochs | Run epochs | Best ep | Single ROC | Single PR | Paired ΔPR (pos/3) | Ensemble ROC | Ensemble PR | Paired ΔEns PR (pos/3) |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",

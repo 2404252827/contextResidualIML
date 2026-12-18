@@ -132,7 +132,6 @@ def main():
         input_dim=9,
         num_positions=3,
         stats_dim=3,
-        clip_value=cfg.get("clip_value", 2.5),
         hidden_dim=cfg.get("hidden_dim", 96),
         dropout=cfg.get("dropout", 0.15),
         transformer_layers=cfg.get("transformer_layers", 1),

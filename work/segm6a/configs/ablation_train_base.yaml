@@ -16,7 +16,6 @@ hidden_dim: 96
 dropout: 0.15
 transformer_layers: 1
 transformer_heads: 4
-clip_value: 2.5
 use_segmentation: true
 use_transformer: true
 balanced_sampler: true

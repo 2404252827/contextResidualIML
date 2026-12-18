@@ -18,7 +18,6 @@ ABLATIONS = [
     "without_segmentation",
     "without_transformer",
     "without_consistency",
-    "with_feature_clipping",
 ]
 VARIANTS = [MAIN] + ABLATIONS
 

@@ -8,8 +8,7 @@ $Variants = @(
     [pscustomobject]@{ Name = "context_residual_final"; Config = "configs\context_residual_final.yaml" },
     [pscustomobject]@{ Name = "without_segmentation"; Config = "configs\final_ablations\without_segmentation.yaml" },
     [pscustomobject]@{ Name = "without_transformer"; Config = "configs\final_ablations\without_transformer.yaml" },
-    [pscustomobject]@{ Name = "without_consistency"; Config = "configs\final_ablations\without_consistency.yaml" },
-    [pscustomobject]@{ Name = "with_feature_clipping"; Config = "configs\final_ablations\with_feature_clipping.yaml" }
+    [pscustomobject]@{ Name = "without_consistency"; Config = "configs\final_ablations\without_consistency.yaml" }
 )
 
 New-Item -ItemType Directory -Force -Path $BaseOut | Out-Null

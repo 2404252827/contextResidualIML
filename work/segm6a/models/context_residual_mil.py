@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Optional
-
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -69,7 +67,6 @@ class ContextResidualMILModel(nn.Module):
         motif_dim: int = 8,
         hidden_dim: int = 96,
         dropout: float = 0.15,
-        clip_value: Optional[float] = 2.5,
         transformer_layers: int = 1,
         transformer_heads: int = 4,
         use_segmentation: bool = True,
@@ -85,7 +82,6 @@ class ContextResidualMILModel(nn.Module):
         self.num_positions = num_positions
         self.stats_dim = stats_dim
         self.kmer_vocab = kmer_vocab
-        self.clip_value = None if clip_value is None else float(clip_value)
         self.use_segmentation = use_segmentation
         self.use_transformer = use_transformer
         self.freeze_base = freeze_base
@@ -126,7 +122,7 @@ class ContextResidualMILModel(nn.Module):
             self.segment_read_head = None
 
         # Context token input dimension:
-        # clipped x (9) + relative x (9) + base hidden (32) + z0 (1) + z_rel (1)
+        # normalized x (9) + relative x (9) + base hidden (32) + z0 (1) + z_rel (1)
         # + segment repr (32) + seg logit (1) + position weights (3)
         # + motif embedding flattened (24)
         ctx_in_dim = (9 + 9 + 32 + 1 + 1 + (32 + 1 + 3 if use_segmentation else 0) + num_positions * motif_dim)
@@ -202,12 +198,12 @@ class ContextResidualMILModel(nn.Module):
 
     def _segment_branch(
         self,
-        x_clip: torch.Tensor,
+        x: torch.Tensor,
         kmer_ids: torch.Tensor,
         motif_emb: torch.Tensor,
     ):
-        b, r, _ = x_clip.shape
-        pos_x = x_clip.reshape(b, r, self.num_positions, self.stats_dim)
+        b, r, _ = x.shape
+        pos_x = x.reshape(b, r, self.num_positions, self.stats_dim)
         pos_k = motif_emb.unsqueeze(1).expand(-1, r, -1, -1)
         pos_in = torch.cat([pos_x, pos_k], dim=-1)
         pos_h = self.position_encoder(pos_in.reshape(-1, self.num_positions, self.stats_dim + motif_emb.shape[-1]))
@@ -233,13 +229,13 @@ class ContextResidualMILModel(nn.Module):
         base_read_probs = torch.sigmoid(base_read_logit)
         base_site_probs, base_site_logit = noisy_or(base_read_probs)
 
-        # Context branches use robust clipped features and richer motifs.
-        x_clip = features if self.clip_value is None else features.clamp(-self.clip_value, self.clip_value)
+        # Context branches use normalized features and richer motifs.
+        x = features
         motif_emb = self.motif_embedding(kmer_ids[:, 0].long())  # [B,P,motif_dim]
         motif_flat = motif_emb.reshape(b, 1, -1).expand(b, r, -1)
 
         if self.use_segmentation:
-            seg_repr, seg_read_logit, pos_weights = self._segment_branch(x_clip, kmer_ids[:, 0], motif_emb)
+            seg_repr, seg_read_logit, pos_weights = self._segment_branch(x, kmer_ids[:, 0], motif_emb)
             seg_probs = torch.sigmoid(seg_read_logit)
             seg_site_probs, seg_site_logit = noisy_or(seg_probs)
         else:
@@ -248,15 +244,15 @@ class ContextResidualMILModel(nn.Module):
             pos_weights = None
             seg_site_probs, seg_site_logit = base_site_probs, base_site_logit
 
-        bag_mean = x_clip.mean(dim=1, keepdim=True)
-        bag_std = x_clip.std(dim=1, unbiased=False, keepdim=True).clamp_min(1e-3)
-        x_rel = (x_clip - bag_mean) / bag_std
+        bag_mean = x.mean(dim=1, keepdim=True)
+        bag_std = x.std(dim=1, unbiased=False, keepdim=True).clamp_min(1e-3)
+        x_rel = (x - bag_mean) / bag_std
         z_mean = base_read_logit.mean(dim=1, keepdim=True)
         z_std = base_read_logit.std(dim=1, unbiased=False, keepdim=True).clamp_min(1e-3)
         z_rel = (base_read_logit - z_mean) / z_std
 
         token_parts = [
-            x_clip,
+            x,
             x_rel,
             base_h,
             base_read_logit.unsqueeze(-1),

@@ -10,9 +10,7 @@ $Variants = @(
     [pscustomobject]@{ Name = "no_consistency"; Config = "configs\ablation_no_consistency.yaml"; Epochs = 5 },
     [pscustomobject]@{ Name = "no_seg"; Config = "configs\ablation_no_seg.yaml"; Epochs = 5 },
     [pscustomobject]@{ Name = "no_transformer"; Config = "configs\ablation_no_transformer.yaml"; Epochs = 5 },
-    [pscustomobject]@{ Name = "no_clip"; Config = "configs\ablation_no_clip.yaml"; Epochs = 5 },
-    [pscustomobject]@{ Name = "train_base"; Config = "configs\ablation_train_base.yaml"; Epochs = 5 },
-    [pscustomobject]@{ Name = "from_scratch"; Config = "configs\ablation_from_scratch.yaml"; Epochs = 20 }
+    [pscustomobject]@{ Name = "train_base"; Config = "configs\ablation_train_base.yaml"; Epochs = 5 }
 )
 
 New-Item -ItemType Directory -Force -Path $BaseOut | Out-Null
