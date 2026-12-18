@@ -1,6 +1,6 @@
 # m6Anet 项目状态
 
-更新时间：2026-12-17
+更新时间：2026-12-18
 
 ## 项目目标
 
@@ -51,7 +51,7 @@
 | `roc_auc` 最佳模型 | 0.9122 | 0.4598 |
 | `pr_auc` 最佳模型 | 0.9078 | 0.4566 |
 
-注意：不存在单一 checkpoint 同时取得 0.9122 ROC AUC 和 0.4701 PR AUC。当前 ContextResidual 模型加载的是 `avg_loss.pt`，因此对应的 m6Anet 基线为 **ROC AUC 0.9067、PR AUC 0.4701**。
+注意：不存在单一 checkpoint 同时取得 0.9122 ROC AUC 和 0.4701 PR AUC。当前 ContextResidual 模型加载的是 `avg_loss.pt`。
 
 ### 2. DataLoader 与完整数据缓存
 
@@ -66,7 +66,7 @@
 
 `work\segm6a\cache\hct116_full`
 
-缓存包含 Train / Val / Test 的特征、k-mer ID、标签、read 数和 site 元信息，总大小约 383 MB。每个 site 最多采样 20 条 read，原始特征形状为 `[B, 20, 9]`，在 3 位置模型中重排为 `[B, 20, 3, 3]`。
+缓存包含 Train / Val / Test 的特征、k-mer ID、标签、read 数和 site 元信息，总大小约 383 MB。每个 site 最多采样 20 条 read，原始特征形状为 `[B, 20, 9]`。
 
 ### 3. 固定窗口 MIL baseline
 
@@ -95,65 +95,112 @@
 - `work\segm6a\evaluate_context_model.py`
 - `work\segm6a\evaluate_context_ensemble.py`
 - `work\segm6a\run_v1_multiseed.ps1`
+- `work\segm6a\run_ablation_matrix.ps1`
+- `work\segm6a\summarize_ablation.py`
 
 模型流程：
 
 ```text
-site bag [B, 20, 3, 3]
--> 冻结的 m6Anet read branch
+site bag [B, 20, 9]
+-> 可选冻结/可训练的 m6Anet read branch
 -> motif embedding + 3 位置 soft segmentation
 -> permutation-equivariant read-context Transformer
 -> attention pooling 与多统计量聚合
 -> noisy-OR
--> 基于 m6Anet site logit 的残差修正 delta
+-> 基于 base site logit 的残差修正 delta
 -> site probability
 ```
 
-关键设计：
+`ContextResidualMILModel` 现已支持 `freeze_base`：
 
-- 加载并冻结完整 50 epoch m6Anet 的 `avg_loss.pt` checkpoint
-- 残差修正初始化为 0，模型初始状态等价于 m6Anet
-- 训练只使用 site-level 标签
-- 采用多视角 read 采样、multi-view consistency、segmentation auxiliary loss 和 residual regularization
-- 当前仍使用 m6Anet 的 3 位置 × 3 统计量特征，尚未直接使用原始 FAST5 长电流窗口
+- `freeze_base: true`：加载 m6Anet 权重并冻结基础分支，作为强锚点
+- `freeze_base: false` 且提供 checkpoint：加载权重后继续训练基础分支
+- `freeze_base: false` 且 checkpoint 为 `null`：所有分支从随机初始化开始训练
 
-### 5. 多 seed 结果
+当前主配置 `context_residual_minimal.yaml` 仍是：
 
-单 checkpoint、3 个 20-read view 平均：
+- `freeze_base: true`
+- `clip_value: 2.5`
+- `consistency_weight: 0.05`
+- `aux_seg_weight: 0.1`
+- `residual_reg: 0.0001`
 
-| 实验 | Best epoch | Test ROC AUC | Test PR AUC |
-|---|---:|---:|---:|
-| ContextResidual seed 42（`context_residual_minimal_12ep`） | 3 | 0.9226 | 0.5020 |
-| ContextResidual seed 43（`context_residual_v1_seed43`） | 5 | 0.9293 | 0.5077 |
-| ContextResidual seed 44（`context_residual_v1_seed44`） | 2 | 0.9262 | 0.4968 |
+### 5. 统一协议下的主线结果
 
-3 个模型 × 5 个独立 20-read view 的 ensemble 评估：
+正式统一评估目录：`work\segm6a\experiments\ablation_final`
 
-结果文件：`work\segm6a\experiments\diagnostics\carmil_v1_3seed_ensemble_evaluation.json`
+统一协议：
 
-| 评估对象 | ROC AUC | PR AUC |
-|---|---:|---:|
-| 冻结 m6Anet 分支，同一多视角协议 | 0.9198 ± 0.0007 | 0.4833 ± 0.0040 |
-| ContextResidual 3-model × 5-view ensemble | 0.9292 ± 0.0012 | 0.5128 ± 0.0059 |
-| 提升 | +0.0087 | +0.0293 |
+- seeds：42、43、44
+- 每个 checkpoint：5 个独立 20-read view 平均
+- 组件消融：相同 5 epoch、batch size 512、lr 0.001、balanced sampler
+- ensemble：3 个 seed checkpoint × 5 个 view，并在 3 个评估 view seed 上取均值和标准差
 
-第一个评估 seed 的 bootstrap 结果（1000 次）：
+完整模型（5 epoch，冻结基础分支）结果：
 
-- ΔPR AUC：+0.0293，95% CI [0.0200, 0.0386]
-- ΔROC AUC：+0.0087，95% CI [0.0051, 0.0120]
+- 单 checkpoint、5-view：
+  - ROC AUC：0.9289 ± 0.0032
+  - PR AUC：0.5028 ± 0.0063
+- 3-seed ensemble：
+  - ROC AUC：0.9311 ± 0.0016
+  - PR AUC：0.5105 ± 0.0051
+- 同一评估流程下的冻结 m6Anet 分支：
+  - ROC AUC：0.9198 ± 0.0007
+  - PR AUC：0.4833 ± 0.0040
+- 完整 ensemble 相对冻结 m6Anet 分支：
+  - ROC AUC 提升约 +0.0113
+  - PR AUC 提升约 +0.0272
+  - 第一个评估 seed 的 bootstrap ΔPR AUC：+0.0277，95% CI [0.0174, 0.0379]
+  - 第一个评估 seed 的 bootstrap ΔROC AUC：+0.0103，95% CI [0.0062, 0.0140]
 
-### 6. 初步消融
+更早的 `carmil_v1_3seed_ensemble_evaluation.json` 结果仍保留为历史记录（ROC 0.9292 / PR 0.5128），但当前统一协议的主表以 `ablation_final/summary.*` 为准。
 
-同一 seed 42 配置下的初步结果：
+### 6. 正式多 seed 消融
 
-| 实验 | Test ROC AUC | Test PR AUC |
-|---|---:|---:|
-| 完整 ContextResidual | 0.9226 | 0.5020 |
-| 去掉 multi-view consistency | 0.9225 | 0.4928 |
-| 去掉 segmentation 分支 | 0.9216 | 0.4904 |
-| 去掉 read-context Transformer | 0.9225 | 0.4798 |
+全部结果见：
 
-当前结论：Transformer 对 PR AUC 的提升最明显，segmentation 和 consistency 也有正向作用。但这些结果主要是单 seed、短训练，仍需补成多 seed 最终消融。
+- `work\segm6a\experiments\ablation_final\summary.md`
+- `work\segm6a\experiments\ablation_final\summary.json`
+- `work\segm6a\experiments\ablation_final\summary.csv`
+
+| 变体 | 配置 epoch | 最优 epoch（均值） | 单模型 ROC | 单模型 PR | 配对 ΔPR vs Full（正/3） | Ensemble ROC | Ensemble PR | 配对 ΔEns PR vs Full（正/3） |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| full | 5 | 4.3 | 0.9289 ± 0.0032 | 0.5028 ± 0.0063 | 0.0000 (0/3) | 0.9311 ± 0.0016 | 0.5105 ± 0.0051 | 0.0000 (0/3) |
+| no_consistency | 5 | 4.0 | 0.9280 ± 0.0029 | 0.5061 ± 0.0046 | +0.0032 (2/3) | 0.9300 ± 0.0015 | 0.5123 ± 0.0035 | +0.0018 (3/3) |
+| no_seg | 5 | 3.3 | 0.9253 ± 0.0019 | 0.4937 ± 0.0076 | -0.0091 (0/3) | 0.9285 ± 0.0016 | 0.5049 ± 0.0064 | -0.0056 (0/3) |
+| no_transformer | 5 | 4.3 | 0.9272 ± 0.0024 | 0.5006 ± 0.0106 | -0.0022 (1/3) | 0.9276 ± 0.0012 | 0.5032 ± 0.0050 | -0.0072 (0/3) |
+| no_clip | 5 | 4.0 | 0.9284 ± 0.0030 | 0.5089 ± 0.0047 | +0.0061 (3/3) | 0.9302 ± 0.0016 | 0.5153 ± 0.0046 | +0.0048 (3/3) |
+| train_base | 5 | 3.3 | 0.9303 ± 0.0019 | 0.5095 ± 0.0080 | +0.0067 (2/3) | 0.9322 ± 0.0015 | 0.5175 ± 0.0057 | +0.0070 (3/3) |
+| from_scratch | 20 | 4.3 | 0.9273 ± 0.0022 | 0.5123 ± 0.0057 | +0.0095 (3/3) | 0.9341 ± 0.0014 | 0.5289 ± 0.0046 | +0.0184 (3/3) |
+
+说明：
+
+- `train_base`：加载 m6Anet checkpoint，但解冻基础分支一起训练
+- `from_scratch`：不加载 m6Anet checkpoint，所有分支随机初始化训练
+- `from_scratch` 最多 20 epoch + early stopping，但三个 seed 的最优 epoch 分别为 4、5、4，实际训练 10、11、10 epoch
+- 额外做了 `full_long_control`（20 epoch + early stopping）：单模型 ROC 0.9289、PR 0.5028；ensemble ROC 0.9311、PR 0.5105，与 5 epoch full 完全一致，说明 5 epoch 没有低估完整模型
+
+当前主要消融结论：
+
+1. **segmentation 分支有稳定正贡献**
+   - 去掉后单模型 PR 降低 0.0091，ensemble PR 降低 0.0056
+   - 三个 seed 和三个评估 seed 方向一致
+
+2. **read-context Transformer 对 ensemble 有正贡献**
+   - 去掉后 ensemble PR 降低 0.0072
+   - 单模型中位数 Effect 较小且 seed 间波动较大
+
+3. **consistency loss 暂时没有看到收益**
+   - 去掉 consistency 后单模型 PR 略升 0.0032，ensemble PR 略升 0.0018
+   - 说明当前形式的 consistency 约束没有带来可靠提升，甚至可能略微限制模型
+
+4. **当前 clip=2.5 可能有害**
+   - 去掉 clip 后三个 seed 的单模型 PR 和 ensemble PR 均提升
+   - 说明裁剪可能损失了有信息的极端特征
+
+5. **训练基础分支明显有利**
+   - `train_base` 相比冻结基础分支：ensemble PR +0.0070
+   - `from_scratch` 最强：ensemble PR 0.5289，相比冻结 full 提升 +0.0184，相比同一协议 m6Anet 分支提升约 +0.0456
 
 ### 7. k-mer segmentation 探索
 
@@ -169,19 +216,19 @@ site bag [B, 20, 3, 3]
 
 ## 当前状态
 
-- 当前主方法是 `ContextResidualMILModel`
-- 已有 3 个 seed 的 checkpoint 和 ensemble 评估结果
-- 在统一多视角评估协议下，ensemble 相对冻结 m6Anet 分支提升约 +0.0087 ROC AUC、+0.0293 PR AUC
+- 正式 m6Anet 复现、固定窗口 baseline 和 ContextResidual 主模型均已完成
+- 正式多 seed 消融矩阵已完成并汇总到 `experiments\ablation_final\summary.*`
+- 当前正式结论是：冻结 full ensemble 的 ROC/PR 为 0.9311/0.5105；from_scratch 达到 0.9341/0.5289
+- 当前主配置仍保留冻结基础分支、clip=2.5 和 consistency=0.05，尚未根据消融结果切换
 - 当前没有仍在运行的训练进程
 - 还没有使用原始 FAST5 长电流窗口
-- 当前项目的主要短板已经不在“模型是否能超过 baseline”，而在“最终消融是否完整、评价协议是否统一、文档和版本管理是否收尾”
 
 ## 下一步
 
-1. 补跑 `ablation_from_scratch.yaml`，验证不使用 m6Anet 预训练 checkpoint 时模型的独立性能
-2. 补跑 `ablation_no_clip.yaml`
-3. 将已有消融扩展到多 seed，并固定统一的评估协议
-4. 统一报告单 checkpoint、multi-view 和 ensemble 三套结果，避免指标口径混用
-5. 生成最终主结果表、消融表和 coverage-stratified 分析图
-6. 整理完成后做一次完整 Git commit
-7. 根据最终结果决定是否继续升级到原始 FAST5 长信号方向
+1. 决定是否将主配置升级为消融中表现更好的设置：至少考虑移除 clip，并进一步验证解冻基础分支或 from_scratch
+2. 在最终选定配置上补跑 3 seed 主模型和最终 ensemble，更新主结果
+3. 如果选择解冻/from_scratch，进一步验证与 m6Anet 预训练权重的关系及训练稳定性
+4. 增加跨数据集、跨 chemistry 验证
+5. 生成最终论文主表、消融表和 coverage-stratified 图
+6. 每次确定最终配置和实验后及时做 Git commit，保持代码、配置和文档同步
+7. 根据最终结果决定是否升级到原始 FAST5 长信号方向

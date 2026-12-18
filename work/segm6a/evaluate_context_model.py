@@ -40,6 +40,7 @@ def build_model(cfg: dict, checkpoint_path: str | Path, device: torch.device):
         transformer_heads=cfg.get("transformer_heads", 4),
         use_segmentation=cfg.get("use_segmentation", True),
         use_transformer=cfg.get("use_transformer", True),
+        freeze_base=bool(cfg.get("freeze_base", bool(cfg.get("m6anet_checkpoint")))),
         residual_init_zero=True,
     ).to(device)
     checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)

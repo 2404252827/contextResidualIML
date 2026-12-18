@@ -10,16 +10,42 @@
 
 核心文件：
 
-- `models/context_residual_mil.py`：当前主线模型
+- `models/context_residual_mil.py`：当前主线模型，支持 `freeze_base`
 - `datasets/hct116_dataset.py`：原始 labelled 数据读取
 - `datasets/cached_hct116_dataset.py`：预处理缓存读取
-- `train_context_residual.py`：主线训练
+- `train_context_residual.py`：主线训练入口
 - `evaluate_context_model.py`：单 checkpoint 评估
 - `evaluate_context_ensemble.py`：多模型、多视角 ensemble 评估
-- `run_v1_multiseed.ps1`：运行 seed 43 / 44
+- `run_v1_multiseed.ps1`：运行早期 seed 43 / 44 主实验
+- `run_ablation_matrix.ps1`：运行正式多 seed 消融矩阵
+- `run_full_long_control.ps1`：运行完整模型 20 epoch 对照
+- `summarize_ablation.py`：汇总消融结果、生成 JSON/CSV/Markdown
 - `configs/context_residual_minimal.yaml`：当前主配置
 
-模型输入为每个 site 的 20 条 read、3 位置 × 3 统计量特征，经过冻结 m6Anet 分支、soft segmentation、read-context Transformer、multi-pooling 和残差修正后输出 site-level 概率。
+模型输入为每个 site 的 20 条 read、3 位置 × 3 统计量特征，经过基础 m6Anet 分支、soft segmentation、read-context Transformer、multi-pooling 和残差修正后输出 site-level 概率。
+
+## 消融实验
+
+正式消融脚本：
+
+```powershell
+cd D:\Program_projects\m6Anet\work\segm6a
+.\run_ablation_matrix.ps1
+```
+
+当前统一协议：seeds 42/43/44，5 个 20-read view；组件消融 5 epoch；`from_scratch` 最多 20 epoch + early stopping。
+
+变体：
+
+- `full`：冻结基础分支 + segmentation + Transformer + consistency + clip
+- `no_consistency`：去掉 multi-view consistency loss
+- `no_seg`：去掉 segmentation 分支
+- `no_transformer`：去掉 read-context Transformer
+- `no_clip`：不裁剪特征
+- `train_base`：加载 m6Anet 权重但解冻基础分支
+- `from_scratch`：不加载 m6Anet 权重，所有分支随机初始化
+
+结果目录：`experiments/ablation_final/`，汇总文件为 `summary.md`、`summary.json`、`summary.csv`；长期对照在 `experiments/ablation_final_long/`。
 
 ## 固定窗口 baseline
 
@@ -48,7 +74,7 @@ k-mer segmentation 仍保留为探索性分支：
 segm6a/
 ├── datasets/       DataLoader 与缓存读取
 ├── models/         baseline、ContextResidualMIL 与 k-mer 模型
-├── configs/        训练配置
+├── configs/        训练和消融配置
 ├── tests/          DataLoader 测试
 ├── cache/          完整数据缓存（Git 忽略）
 ├── experiments/    实验输出（Git 忽略）

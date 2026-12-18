@@ -127,6 +127,7 @@ def main():
     print({k: len(v) for k, v in datasets.items()}, flush=True)
 
 
+    freeze_base = bool(cfg.get("freeze_base", bool(cfg.get("m6anet_checkpoint"))))
     model = ContextResidualMILModel(
         input_dim=9,
         num_positions=3,
@@ -138,13 +139,21 @@ def main():
         transformer_heads=cfg.get("transformer_heads", 4),
         use_segmentation=cfg.get("use_segmentation", True),
         use_transformer=cfg.get("use_transformer", True),
+        freeze_base=freeze_base,
         residual_init_zero=True,
     ).to(device)
-    if cfg.get("m6anet_checkpoint"):
-        load_m6anet_into_context_model(model, cfg["m6anet_checkpoint"], map_location="cpu")
-        print("loaded frozen m6Anet branch", flush=True)
+    checkpoint_path = cfg.get("m6anet_checkpoint")
+    if checkpoint_path:
+        load_m6anet_into_context_model(model, checkpoint_path, map_location="cpu")
+        if freeze_base:
+            print("loaded frozen m6Anet branch", flush=True)
+        else:
+            print("loaded m6Anet branch; base branch is trainable", flush=True)
     else:
         print("training all branches from random initialization", flush=True)
+    trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    total = sum(p.numel() for p in model.parameters())
+    print(f"trainable parameters: {trainable:,}/{total:,}", flush=True)
 
     lr = float(cfg["lr"])
     optimizer = torch.optim.AdamW(

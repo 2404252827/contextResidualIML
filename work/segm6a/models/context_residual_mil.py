@@ -44,8 +44,9 @@ class ContextResidualMILModel(nn.Module):
 
     Components
     ----------
-    1. A frozen m6Anet-compatible read branch, loaded from an official m6Anet
-       checkpoint. It preserves the baseline read evidence and noisy-OR pooling.
+    1. An m6Anet-compatible read branch, frozen by default and optionally
+       loaded from an official m6Anet checkpoint. It preserves the baseline
+       read evidence and noisy-OR pooling.
     2. A trainable 3-position segmentation branch. Each read's left/centre/right
        positions are encoded jointly with motif embeddings; a softmax over the
        three positions produces interpretable segment weights and an auxiliary
@@ -73,6 +74,7 @@ class ContextResidualMILModel(nn.Module):
         transformer_heads: int = 4,
         use_segmentation: bool = True,
         use_transformer: bool = True,
+        freeze_base: bool = True,
         residual_init_zero: bool = True,
     ) -> None:
         super().__init__()
@@ -86,6 +88,7 @@ class ContextResidualMILModel(nn.Module):
         self.clip_value = float(clip_value)
         self.use_segmentation = use_segmentation
         self.use_transformer = use_transformer
+        self.freeze_base = freeze_base
         self.hidden_dim = hidden_dim
 
         # Frozen m6Anet-compatible branch (checkpoint keys are mapped below).
@@ -98,8 +101,9 @@ class ContextResidualMILModel(nn.Module):
             nn.ReLU(inplace=True),
         )
         self.base_head = nn.Linear(32, 1)
-        for parameter in list(self.base_kmer_embedding.parameters()) + list(self.base_features.parameters()) + list(self.base_head.parameters()):
-            parameter.requires_grad_(False)
+        if self.freeze_base:
+            for parameter in list(self.base_kmer_embedding.parameters()) + list(self.base_features.parameters()) + list(self.base_head.parameters()):
+                parameter.requires_grad_(False)
 
         # Trainable motif embeddings for the new branches.
         self.motif_embedding = nn.Embedding(kmer_vocab, motif_dim)
@@ -180,11 +184,12 @@ class ContextResidualMILModel(nn.Module):
 
     def train(self, mode: bool = True):
         super().train(mode)
-        # Keep the frozen baseline branch (including BatchNorm statistics) in
-        # evaluation mode while the new branches train.
-        self.base_kmer_embedding.train(False)
-        self.base_features.train(False)
-        self.base_head.train(False)
+        if self.freeze_base:
+            # Keep the frozen baseline branch (including BatchNorm statistics) in
+            # evaluation mode while the new branches train.
+            self.base_kmer_embedding.train(False)
+            self.base_features.train(False)
+            self.base_head.train(False)
         return self
 
     def _base_forward(self, features: torch.Tensor, kmer_ids: torch.Tensor):
