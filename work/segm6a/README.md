@@ -79,11 +79,13 @@ HCT116 replicate 4 run 3 已删除：它只是同一细胞系、同一 chemistry
 - `prepare_external_dataset.py`：将外部 processed m6Anet 数据与标签转换为与训练缓存兼容的格式
 - `evaluate_external_validation.py`：加载最终 5 个 checkpoint 和 m6Anet baseline，在外部缓存上计算 ROC/PR、配对 bootstrap，并保存 JSON/Markdown/NPZ
 
-当前候选方案：
+当前候选检查结果：
 
-- SG-NEx A549 directRNA processed m6Anet 特征（`data.json` 约 773 MB）+ m6A-Atlas A549 m6A-CLIP-seq 标签（8,162 个正位点）
-- 目前只下载了 A549 的 `data.info`、`data.readcount` 和 m6A-Atlas 人类标签表，尚未下载 A549 `data.json`
-- 在用户确认是否下载之前，不下载新的大文件、不运行正式外部评估
+- SG-NEx A549 directRNA processed m6Anet 特征 + m6A-Atlas A549 m6A-CLIP-seq 标签（8,162 个正位点）
+- 已完成 hg19→hg38 liftover 与 GTF 映射检查；与 A549 rep5 `data.info` 匹配后，`n_reads >= 20` 仅 50 个 positive sites（144 个 at >=10，417 个 at >=5）
+- 覆盖度不足，因此未下载 A549 rep5 `data.json`（772.6 MB）
+- 下一步需用户确认是否检查 A549 rep6（约 1.92 GB）或 HepG2（约 2.45–2.57 GB）的 `data.info` 覆盖度
+- 在用户确认之前，不下载新的大文件、不运行正式外部评估
 
 已被排除/暂不采用：
 

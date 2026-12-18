@@ -186,7 +186,7 @@ site bag [B, 20, 9]
 
 已调研候选：
 
-1. **SG-NEx A549 directRNA processed m6Anet + m6A-Atlas A549 m6A-CLIP-seq 标签**：A549 是不同细胞系，m6A-Atlas 提供 8,162 个 A549 m6A-CLIP-seq 正位点（GSE71154）。若采用，需要下载 A549 `data.json`（约 773 MB）；目前只下载了 `data.info` 和 `data.readcount` 用于检查，尚未下载 `data.json`，等待用户确认。
+1. **SG-NEx A549 directRNA processed m6Anet + m6A-Atlas A549 m6A-CLIP-seq 标签（已检查，rep5 不采用）**：8,162 个 A549 标签中 8,161 个可 lift 到 hg38，18,300 个可映射到 GTF transcripts；但与 SG-NEx A549 replicate 5 run 1 的 `data.info` 匹配后，`n_reads >= 20` 仅剩 **50** 个 positive transcript sites（`n_reads >= 10` 144 个，`>= 5` 417 个），不足以做稳定外部评估。因此未下载 A549 rep5 `data.json`（772.6 MB）。若继续该方向，可先检查 A549 rep6（data.json 约 1.92 GB）或 HepG2（data.json 约 2.45–2.57 GB）的覆盖度，仍需用户确认。
 2. **NanoBaseLib curlcake / ENA PRJEB82528 RNA004 curlcake**：可能提供不同 chemistry 或合成 RNA 外部验证，但 Zenodo/ENA 下载速度很慢，或者需要额外的信号预处理流程，目前不作为首选。
 3. **HEK293T 原始数据**：单个 replicate 压缩 FAST5 约 38 GB，用户已明确不采用。
 
@@ -195,6 +195,7 @@ site bag [B, 20, 9]
 调研阶段已下载的小文件（不是正式外部验证数据）：
 - `data\public\external_candidates\m6A_Atlas\`：m6A-Atlas 人类基础位点表和相对甲基化表
 - `data\public\m6Anet\SGNex_A549_directRNA_replicate5_run1\`：仅 `data.info` 和 `data.readcount`
+- `data\public\external_candidates\liftover\`：`hg19ToHg38.over.chain.gz`（225 KB）
 
 ## 已移除的探索性内容
 
@@ -217,7 +218,7 @@ site bag [B, 20, 9]
 
 ## 下一步
 
-1. 向用户汇报候选外部数据集及下载成本，等待用户决定；未确认前不下载新的大文件
+1. 向用户汇报 A549 rep5 检查结果及替代候选（A549 rep6 / HepG2），等待用户决定；未确认前不下载新的大文件
 2. 获得确认后，下载对应数据集，构建外部缓存并运行最终 5-seed ensemble vs m6Anet 的正式外部评估
 3. 基于 `experiments\final_ablation\summary.*` 整理最终论文主表和消融表
 4. 补充 coverage-stratified、F1/MCC 和校准分析（如论文需要）

@@ -63,4 +63,5 @@
 以下文件是筛选第二数据集/第二 chemistry 时下载的小型候选元数据，不是正式外部验证结果；在用户确认前不继续下载大文件：
 
 - `public/external_candidates/m6A_Atlas/`：m6A-Atlas 人类基础位点表与相对甲基化表
-- `public/m6Anet/SGNex_A549_directRNA_replicate5_run1/`：仅 `data.info` 与 `data.readcount`，尚未下载 `data.json`
+- `public/m6Anet/SGNex_A549_directRNA_replicate5_run1/`：仅 `data.info` 与 `data.readcount`，尚未下载 `data.json`；经 liftOver 检查，`n_reads >= 20` 仅 50 个 positive sites，覆盖度不足
+- `public/external_candidates/liftover/hg19ToHg38.over.chain.gz`：hg19→hg38 坐标转换文件（225 KB）
