@@ -81,11 +81,9 @@ HCT116 replicate 4 run 3 已删除：它只是同一细胞系、同一 chemistry
 
 当前候选检查结果：
 
-- SG-NEx A549 directRNA processed m6Anet 特征 + m6A-Atlas A549 m6A-CLIP-seq 标签（8,162 个正位点）
-- 已完成 hg19→hg38 liftover 与 GTF 映射检查；与 A549 rep5 `data.info` 匹配后，`n_reads >= 20` 仅 50 个 positive sites（144 个 at >=10，417 个 at >=5）
-- 覆盖度不足，因此未下载 A549 rep5 `data.json`（772.6 MB）
-- 下一步需用户确认是否检查 A549 rep6（约 1.92 GB）或 HepG2（约 2.45–2.57 GB）的 `data.info` 覆盖度
-- 在用户确认之前，不下载新的大文件、不运行正式外部评估
+- **A549（不采用）**：rep5 `n_reads >= 20` 仅 50 个 positive sites；rep6 为 227 个 positive transcript pairs；覆盖度不足，rep5/rep6 元数据已删除。
+- **HepG2（首选）**：SG-NEx HepG2 rep6 `data.info` 中 `n_reads >= 20` 有 247,181 个位点；m6A-Atlas HepG2 GSE73405 Control 子集匹配到 **2,148** 个 positive transcript pairs（1,314 unique sites），足够做外部评估。
+- 采用 HepG2 需下载 `data.json`（2,448.4 MB）；目前未下载，等待用户确认。
 
 已被排除/暂不采用：
 
@@ -121,11 +119,12 @@ D:/Program_projects/m6Anet/data/public/m6Anet/HCT116_full_labelled
 D:/Program_projects/m6Anet/work/segm6a/cache/hct116_full
 ```
 
-外部验证候选数据调研文件（尚未最终选定）：
+外部验证候选数据调研文件：
 
 ```text
 D:/Program_projects/m6Anet/data/public/external_candidates/m6A_Atlas
-D:/Program_projects/m6Anet/data/public/m6Anet/SGNex_A549_directRNA_replicate5_run1
+D:/Program_projects/m6Anet/data/public/external_candidates/liftover
+D:/Program_projects/m6Anet/data/public/m6Anet/SGNex_HepG2_directRNA_replicate6_run1
 ```
 
 HEK293T/Arabidopsis 外部标签表位于：

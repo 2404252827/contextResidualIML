@@ -50,7 +50,7 @@ ContextResidualMIL 是在 m6Anet read-level MIL 框架上的 context-aware 扩�
 
 - 训练来源 processed m6Anet：`data\public\m6Anet\SGNex_Hct116_directRNA_replicate3_run1_full`
 - 外部验证标签表：`data\public\external_validation`
-- 候选数据集调研文件（待确认）：`data\public\external_candidates\m6A_Atlas`、`data\public\m6Anet\SGNex_A549_directRNA_replicate5_run1`（仅 `data.info`/`data.readcount`）
+- 候选数据集调研文件（待确认）：`data\public\external_candidates\m6A_Atlas`、`data\public\external_candidates\liftover`、`data\public\m6Anet\SGNex_HepG2_directRNA_replicate6_run1`（仅 `data.info`）
 - 论文补充表：`data\public\m6anet_paper_supplementary`
 - 参考 GTF：`data\public\annotations\hg38_sequins_SIRV_ERCCs_longSIRVs_corrected.gtf`
 - 原始 FAST5/FASTQ/BAM：`data\public\SG-NEx`
@@ -186,16 +186,18 @@ site bag [B, 20, 9]
 
 已调研候选：
 
-1. **SG-NEx A549 directRNA processed m6Anet + m6A-Atlas A549 m6A-CLIP-seq 标签（已检查，rep5 不采用）**：8,162 个 A549 标签中 8,161 个可 lift 到 hg38，18,300 个可映射到 GTF transcripts；但与 SG-NEx A549 replicate 5 run 1 的 `data.info` 匹配后，`n_reads >= 20` 仅剩 **50** 个 positive transcript sites（`n_reads >= 10` 144 个，`>= 5` 417 个），不足以做稳定外部评估。因此未下载 A549 rep5 `data.json`（772.6 MB）。若继续该方向，可先检查 A549 rep6（data.json 约 1.92 GB）或 HepG2（data.json 约 2.45–2.57 GB）的覆盖度，仍需用户确认。
-2. **NanoBaseLib curlcake / ENA PRJEB82528 RNA004 curlcake**：可能提供不同 chemistry 或合成 RNA 外部验证，但 Zenodo/ENA 下载速度很慢，或者需要额外的信号预处理流程，目前不作为首选。
-3. **HEK293T 原始数据**：单个 replicate 压缩 FAST5 约 38 GB，用户已明确不采用。
+1. **A549（已检查，不采用）**：rep5 在 `n_reads >= 20` 仅 50 个 positive transcript sites；rep6 为 227 个（205 个 unique atlas sites），仍偏少且 PR 估计会很噪声。两套 `data.info` 已删除，不保留。
+2. **HepG2（覆盖度充足，首选候选）**：SG-NEx HepG2 replicate 6 run 1 有 1,564,890 个位点，其中 `n_reads >= 20` 247,181 个，共 25,882,857 条 read。m6A-Atlas HepG2 标签经 hg19→hg38 和 GTF 映射后，与 HepG2 `data.info` 匹配：GSE73405 Control 子集在 `n_reads >= 20` 有 **2,148** 个 positive transcript pairs（1,314 个 unique genomic sites），全部 HepG2 标签有 6,696 pairs（4,199 个 unique sites）。因此选择 HepG2 作为第二细胞系/跨 assay 外部验证；仍需下载 `data.json`（2,448.4 MB，当前未下载），等待用户确认。
+3. **NanoBaseLib curlcake / ENA PRJEB82528 RNA004 curlcake**：可能提供不同 chemistry，但 Zenodo/ENA 下载速度很慢或需要额外信号预处理，暂不作为首选。
+4. **HEK293T 原始数据**：单个 replicate 压缩 FAST5 约 38 GB，用户已明确不采用。
 
 通用脚本 `work\segm6a\prepare_external_dataset.py` 和 `work\segm6a\evaluate_external_validation.py` 保留，待确定数据集后再生成专用一键脚本。**在用户确认候选数据集之前，不下载新的大文件、不运行正式外部评估。**
 
 调研阶段已下载的小文件（不是正式外部验证数据）：
 - `data\public\external_candidates\m6A_Atlas\`：m6A-Atlas 人类基础位点表和相对甲基化表
-- `data\public\m6Anet\SGNex_A549_directRNA_replicate5_run1\`：仅 `data.info` 和 `data.readcount`
+- `data\public\m6Anet\SGNex_HepG2_directRNA_replicate6_run1\`：仅 `data.info`（用于覆盖度检查，69 MB）
 - `data\public\external_candidates\liftover\`：`hg19ToHg38.over.chain.gz`（225 KB）
+- 失败的 A549 rep5/rep6 候选 `data.info` 已删除
 
 ## 已移除的探索性内容
 
@@ -211,14 +213,14 @@ site bag [B, 20, 9]
 - 最终 5-seed 主实验和论文级一因子消融已完成
 - 最终主模型 ensemble：ROC AUC 0.9379，PR AUC 0.5306
 - HCT116 replicate 4 run 3 已删除，不再作为外部验证数据
-- 第二数据集/第二 chemistry 的候选数据集尚待用户确认；确认前不下载新的大文件
+- 第二数据集外部验证首选 HepG2（2,148 个 `n_reads >= 20` 阳性位点）；正式使用需先得到用户对 `data.json` 2.45 GB 下载的确认
 - 尚无跨细胞系或跨 chemistry 的正式外部评估结果
 - 当前没有仍在运行的训练进程
 - 还没有使用原始 FAST5 长电流窗口
 
 ## 下一步
 
-1. 向用户汇报 A549 rep5 检查结果及替代候选（A549 rep6 / HepG2），等待用户决定；未确认前不下载新的大文件
+1. 向用户汇报 HepG2 覆盖度检查结果，等待是否下载 HepG2 `data.json`（2.45 GB）的确认；未确认前不下载
 2. 获得确认后，下载对应数据集，构建外部缓存并运行最终 5-seed ensemble vs m6Anet 的正式外部评估
 3. 基于 `experiments\final_ablation\summary.*` 整理最终论文主表和消融表
 4. 补充 coverage-stratified、F1/MCC 和校准分析（如论文需要）

@@ -58,10 +58,11 @@
 
 `public/SG-NEx/ERR9286494/`：配套 FASTQ 和 transcriptome BAM。
 
-## 7. 外部验证候选数据集调研文件（未最终选定）
+## 7. 外部验证候选数据集调研文件
 
-以下文件是筛选第二数据集/第二 chemistry 时下载的小型候选元数据，不是正式外部验证结果；在用户确认前不继续下载大文件：
+以下是筛选第二数据集时保留的候选文件；HepG2 尚未下载 `data.json`，等待用户确认：
 
 - `public/external_candidates/m6A_Atlas/`：m6A-Atlas 人类基础位点表与相对甲基化表
-- `public/m6Anet/SGNex_A549_directRNA_replicate5_run1/`：仅 `data.info` 与 `data.readcount`，尚未下载 `data.json`；经 liftOver 检查，`n_reads >= 20` 仅 50 个 positive sites，覆盖度不足
 - `public/external_candidates/liftover/hg19ToHg38.over.chain.gz`：hg19→hg38 坐标转换文件（225 KB）
+- `public/m6Anet/SGNex_HepG2_directRNA_replicate6_run1/data.info`：HepG2 rep6 元数据（69 MB）；`n_reads >= 20` 有 247,181 个位点，m6A-Atlas HepG2 GSE73405 Control 子集匹配到 2,148 个 positive transcript pairs
+- A549 rep5/rep6 覆盖度不足的候选元数据已删除
