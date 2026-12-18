@@ -39,9 +39,36 @@ ContextResidualMIL 是在 m6Anet read-level MIL 框架上的 context-aware 扩�
 
 划分直接使用 `data.readcount.labelled` 中的 `set_type`，不另建 splits.csv。
 
+### 外部验证数据（HCT116 replicate 4 run 3）
+
+`data\public\m6Anet\SGNex_Hct116_directRNA_replicate4_run3_full` 是 SG-NEx HCT116 direct RNA replicate 4 run 3 的完整 processed m6Anet 数据，与训练所用 replicate 3 run 1 独立，用于先做 cross-run 外部验证。
+
+将 rep4 run3 的 `data.info` 与 `HCT116_full_labelled\data.readcount.labelled` 按 `(transcript_id, transcript_position)` 做 inner join，并筛选 `n_reads >= 20` 后：
+
+- 匹配位点：138,652（阳性 6,548，阴性 132,104）
+- read-level 特征：16,800,047 条 read
+- 原始 split：Train 94,923（4,573 阳性）、Val 23,952（1,123 阳性）、Test 19,777（852 阳性）
+
+外部缓存：`work\segm6a\cache\hct116_replicate4_run3_external\Test\`。`site_meta.csv` 保留 `original_set_type`，评估脚本会分别输出：
+
+- `heldout_test`：原始 Test 位点在独立 run 上的表现（主要外部指标）
+- `heldout_val`：原始 Val 位点（训练未使用，但用于 checkpoint 选择）
+- `seen_train_positions`：训练时见过的位点，用于检查 site memorization
+- `all`：全部匹配位点
+
+`data\public\external_validation\` 还保存了 HEK293T 和 Arabidopsis 的标签/划分表：
+
+- `HEK293T_Table2_m6ACE_labels.csv`：75,369 行，5,044 正样本
+- `HEK293T_Table4_split_labels.csv`：72,709 行，4,958 正样本，含 Train/Val/Test
+- `Arabidopsis_VIRC_Table5_labels.csv`：379,679 行，5,950 正样本，含 Train/Val/Test
+
+这些表是 genomic coordinate 标签，尚无对应的 read-level processed m6Anet `data.json`，因此当前不能直接输入模型；它们作为后续跨细胞系/跨 chemistry 验证的标签准备。
+
 ### 其他数据
 
-- 完整 processed m6Anet：`data\public\m6Anet\SGNex_Hct116_directRNA_replicate3_run1_full`
+- 训练来源 processed m6Anet：`data\public\m6Anet\SGNex_Hct116_directRNA_replicate3_run1_full`
+- 外部验证 processed m6Anet：`data\public\m6Anet\SGNex_Hct116_directRNA_replicate4_run3_full`
+- 外部验证标签表：`data\public\external_validation`
 - 论文补充表：`data\public\m6anet_paper_supplementary`
 - 参考 GTF：`data\public\annotations\hg38_sequins_SIRV_ERCCs_longSIRVs_corrected.gtf`
 - 原始 FAST5/FASTQ/BAM：`data\public\SG-NEx`
@@ -169,26 +196,54 @@ site bag [B, 20, 9]
 
 该方向目前为探索性分支，不是当前主线。
 
+### 8. 外部验证数据准备（2026-12-18）
+
+已完成：
+
+- 下载 SG-NEx `SGNex_Hct116_directRNA_replicate4_run3` 官方 4 个文件：`data.info`、`data.index`、`data.json`、`data.readcount`
+- 构建外部验证缓存 `work\segm6a\cache\hct116_replicate4_run3_external\Test\`
+- 新增通用外部缓存脚本 `work\segm6a\prepare_external_dataset.py`
+- 新增外部评估脚本 `work\segm6a\evaluate_external_validation.py`
+- 新增一键脚本 `work\segm6a\run_external_hct116_rep4.ps1`
+- 已完成缓存构建脚本、DataLoader、5 个最终 checkpoint + m6Anet baseline 加载和评估流程的冒烟测试
+
+外部评估协议：最终 5 个 `context_residual_final` checkpoint × 5 个 20-read view，3 个评估 view seed（42、123、2024），与 `m6anet_train_full_50epoch\avg_loss.pt` 在同一批外部 views 上比较；输出 ROC AUC、PR AUC、paired bootstrap ΔPR，并保存 JSON、Markdown 和预测 NPZ。
+
+**正式外部评估尚未运行，按要求留到明天。** 明天执行：
+
+```powershell
+cd D:\Program_projects\m6Anet\work\segm6a
+.\run_external_hct116_rep4.ps1
+```
+
+预期输出：`work\segm6a\experiments\external_validation\hct116_replicate4_run3.json`、同名 `.md` 和 `.npz`。
+
+说明：该数据集是独立 run 的 HCT116 direct RNA 数据，属于 cross-run 验证；它不等于跨细胞系或跨 chemistry 验证。
+
 ## 已移除的探索性内容
 
 - 早期独立的 3 位置 segmentation-aware 模型代码、配置、启动脚本和实验结果
 - 额外的特征裁剪逻辑和相关配置；最终模型始终直接使用 m6Anet 风格归一化特征
 - 早期通用模型骨架、占位训练/评估/推理脚本、trial/smoke 结果和未引用诊断文件
 - 根目录英文官方 `README.md`，项目说明统一使用本地中文文档
+- 本次外部数据调查产生的临时网页、cookie/JS 文件和参考源码下载
 
 ## 当前状态
 
 - 正式 m6Anet 复现、固定窗口 baseline 和 ContextResidualMIL 主模型均已完成
 - 最终 5-seed 主实验和论文级一因子消融已完成
 - 最终主模型 ensemble：ROC AUC 0.9379，PR AUC 0.5306
+- HCT116 replicate 4 run 3 外部验证数据和缓存已准备完成；正式外部评估尚未运行
+- 目前只有 HCT116 cross-run 外部验证，尚无第二细胞系/第二 chemistry 的 read-level 结果
 - 当前没有仍在运行的训练进程
 - 还没有使用原始 FAST5 长电流窗口
 
 ## 下一步
 
-1. 基于 `experiments\final_ablation\summary.*` 整理最终论文主表和消融表
-2. 补充 coverage-stratified、F1/MCC 和校准分析（如论文需要）
-3. 增加跨数据集、跨 chemistry 验证
-4. 生成最终图表和论文方法部分文字
-5. 每次确定最终配置和实验后及时做 Git commit，保持代码、配置和文档同步
-6. 根据最终结果决定是否升级到原始 FAST5 长信号方向
+1. 明天运行 `.\run_external_hct116_rep4.ps1`，完成 HCT116 replicate 4 run 3 外部评估，并对比 heldout_test、heldout_val 和 seen_train_positions
+2. 根据外部结果判断 cross-run 泛化与 site memorization，再获取 HEK293T/Arabidopsis 或第二 chemistry 的 read-level processed 数据，补做跨细胞系/跨 chemistry 验证（仅标签表不够）
+3. 基于 `experiments\final_ablation\summary.*` 整理最终论文主表和消融表
+4. 补充 coverage-stratified、F1/MCC 和校准分析（如论文需要）
+5. 生成最终图表和论文方法部分文字
+6. 每次确定最终配置和实验后及时做 Git commit，保持代码、配置和文档同步
+7. 根据最终结果决定是否升级到原始 FAST5 长信号方向

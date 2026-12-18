@@ -70,6 +70,35 @@ ContextResidualMIL 是在 m6Anet read-level MIL 框架上的扩展，而不是�
 
 该分支当前不是主线，完整实验尚未收尾。
 
+## 外部验证（数据已准备，正式评估待运行）
+
+脚本：
+
+- `prepare_external_dataset.py`：将外部 processed m6Anet 数据与标签转换为与训练缓存兼容的格式
+- `evaluate_external_validation.py`：加载最终 5 个 checkpoint 和 m6Anet baseline，在外部缓存上计算 ROC/PR、配对 bootstrap，并保存 JSON/Markdown/NPZ
+- `run_external_hct116_rep4.ps1`：HCT116 replicate 4 run 3 一键运行脚本
+
+已准备数据：
+
+- 来源：SG-NEx `SGNex_Hct116_directRNA_replicate4_run3`，与训练来源 replicate 3 run 1 独立
+- 标签：`HCT116_full_labelled/data.readcount.labelled`，按 `(transcript_id, transcript_position)` 匹配
+- 缓存：`cache/hct116_replicate4_run3_external/Test/`
+- `n_reads >= 20`：138,652 个位点（6,548 阳性），16,800,047 条 read
+- 原始 split：Train 94,923 / Val 23,952 / Test 19,777
+
+评估时输出 `all`、`heldout_test`、`heldout_val`、`seen_train_positions` 四组结果。`heldout_test` 是主要 cross-run 指标；`seen_train_positions` 用于检查模型是否依赖训练位点记忆。
+
+运行方式（明天执行正式评估）：
+
+```powershell
+cd D:\Program_projects\m6Anet\work\segm6a
+.\run_external_hct116_rep4.ps1
+```
+
+预期输出：`experiments/external_validation/hct116_replicate4_run3.json`、同名 `.md` 和 `.npz`。
+
+限制：这是独立 run 的 HCT116 direct RNA 数据，属于 cross-run 验证，不是跨细胞系或跨 chemistry 验证。HEK293T/Arabidopsis 标签表已保存在 `data/public/external_validation/`，但缺少对应 read-level processed m6Anet `data.json`，暂时不能直接运行。
+
 ## 目录结构
 
 ```text
@@ -92,10 +121,28 @@ segm6a/
 D:/Program_projects/m6Anet/data/public/m6Anet/HCT116_full_labelled
 ```
 
-完整缓存位于：
+完整训练缓存位于：
 
 ```text
 D:/Program_projects/m6Anet/work/segm6a/cache/hct116_full
+```
+
+HCT116 外部验证 processed 数据位于：
+
+```text
+D:/Program_projects/m6Anet/data/public/m6Anet/SGNex_Hct116_directRNA_replicate4_run3_full
+```
+
+外部验证缓存位于：
+
+```text
+D:/Program_projects/m6Anet/work/segm6a/cache/hct116_replicate4_run3_external
+```
+
+HEK293T/Arabidopsis 外部标签表位于：
+
+```text
+D:/Program_projects/m6Anet/data/public/external_validation
 ```
 
 ## 重要原则

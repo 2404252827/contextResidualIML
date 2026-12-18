@@ -42,7 +42,30 @@
 
 用于基因组坐标到转录本坐标的映射。
 
-## 5. 原始 HCT116 数据
+## 5. HCT116 外部验证 processed 数据
+
+`public/m6Anet/SGNex_Hct116_directRNA_replicate4_run3_full`
+
+- 来源：SG-NEx HCT116 direct RNA replicate 4 run 3 的 processed m6Anet 数据
+- 与训练来源 replicate 3 run 1 相互独立，用于 cross-run 外部验证
+- `data.json`：约 2.56 GB
+- `data.info`：约 67 MB
+- `data.index`：约 64 MB
+- `data.readcount`：约 35 MB
+
+与 `HCT116_full_labelled/data.readcount.labelled` 按 `(transcript_id, transcript_position)` 匹配并筛选 `n_reads >= 20` 后，得到 138,652 个位点（阳性 6,548）和 16,800,047 条 read。原始 split 分布：Train 94,923 / Val 23,952 / Test 19,777。
+
+## 6. 外部验证标签表
+
+`public/external_validation/`
+
+- `HEK293T_Table2_m6ACE_labels.csv`：75,369 行，5,044 正样本
+- `HEK293T_Table4_split_labels.csv`：72,709 行，4,958 正样本，含 Train/Val/Test
+- `Arabidopsis_VIRC_Table5_labels.csv`：379,679 行，5,950 正样本，含 Train/Val/Test
+
+这些表为 genomic coordinate 级别标签，尚无 read-level processed m6Anet `data.json`，不能直接输入当前模型；用于后续跨细胞系/跨 chemistry 验证的数据获取和映射准备。
+
+## 7. 原始 HCT116 数据
 
 `public/SG-NEx/ERR9286494.tar.gz`：原始 FAST5 数据。
 
