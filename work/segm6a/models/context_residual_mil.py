@@ -69,7 +69,7 @@ class ContextResidualMILModel(nn.Module):
         motif_dim: int = 8,
         hidden_dim: int = 96,
         dropout: float = 0.15,
-        clip_value: float = 2.5,
+        clip_value: Optional[float] = 2.5,
         transformer_layers: int = 1,
         transformer_heads: int = 4,
         use_segmentation: bool = True,
@@ -85,7 +85,7 @@ class ContextResidualMILModel(nn.Module):
         self.num_positions = num_positions
         self.stats_dim = stats_dim
         self.kmer_vocab = kmer_vocab
-        self.clip_value = float(clip_value)
+        self.clip_value = None if clip_value is None else float(clip_value)
         self.use_segmentation = use_segmentation
         self.use_transformer = use_transformer
         self.freeze_base = freeze_base
@@ -234,7 +234,7 @@ class ContextResidualMILModel(nn.Module):
         base_site_probs, base_site_logit = noisy_or(base_read_probs)
 
         # Context branches use robust clipped features and richer motifs.
-        x_clip = features.clamp(-self.clip_value, self.clip_value)
+        x_clip = features if self.clip_value is None else features.clamp(-self.clip_value, self.clip_value)
         motif_emb = self.motif_embedding(kmer_ids[:, 0].long())  # [B,P,motif_dim]
         motif_flat = motif_emb.reshape(b, 1, -1).expand(b, r, -1)
 

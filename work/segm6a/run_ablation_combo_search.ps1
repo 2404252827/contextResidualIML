@@ -7,7 +7,7 @@ $Seeds = @(42, 43, 44)
 $Variants = @(
     [pscustomobject]@{ Name = "train_base_no_clip"; Config = "configs\combo_train_base_no_clip.yaml" },
     [pscustomobject]@{ Name = "train_base_no_clip_no_consistency"; Config = "configs\combo_train_base_no_clip_no_consistency.yaml" },
-    [pscustomobject]@{ Name = "from_scratch_no_clip"; Config = "configs\combo_from_scratch_no_clip.yaml" },
+    [pscustomobject]@{ Name = "from_scratch_no_clip"; Config = "configs\context_residual_final.yaml" },
     [pscustomobject]@{ Name = "from_scratch_no_clip_no_consistency"; Config = "configs\combo_from_scratch_no_clip_no_consistency.yaml" }
 )
 

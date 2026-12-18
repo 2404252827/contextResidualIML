@@ -12,8 +12,8 @@ if mo:
 else:
     raise RuntimeError('Unable to find version string in "{}/__init__.py".'.format(__pkg_name__))
 
-with open('README.md', encoding='utf-8') as f:
-    README = f.read()
+readme_path = 'README.md'
+README = open(readme_path, encoding='utf-8').read() if os.path.exists(readme_path) else ''
 
 setup(
     author="Christopher Hendra",

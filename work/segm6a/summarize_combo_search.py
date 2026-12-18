@@ -13,6 +13,7 @@ REFERENCE_ROOT = BASE / "experiments" / "ablation_final"
 COMBO_ROOT = BASE / "experiments" / "ablation_combo_search"
 LONG_ROOT = BASE / "experiments" / "ablation_combo_search_long"
 REFERENCES = ["full", "no_consistency", "no_seg", "no_transformer", "no_clip", "train_base", "from_scratch"]
+DISPLAY_NAMES = {"from_scratch_no_clip": "context_residual_final", "from_scratch_no_clip_no_consistency": "context_residual_final_without_consistency"}
 COMBOS = [
     "train_base_no_clip",
     "train_base_no_clip_no_consistency",
@@ -68,7 +69,7 @@ def main() -> None:
     rows = []
     for variant, value in results.items():
         rows.append({
-            "variant": variant,
+            "variant": DISPLAY_NAMES.get(variant, variant),
             "source": "existing" if variant in REFERENCES else "combo",
             "best_epoch_mean": value["best_epoch_mean"],
             "single_roc_auc_mean": value["single_roc_mean"],
@@ -99,8 +100,8 @@ def main() -> None:
     lines = [
         "# Combo Search Summary",
         "",
-        f"Best single-model PR AUC: **{best_single}** ({results[best_single]['single_pr_mean']:.4f})",
-        f"Best ensemble PR AUC: **{best_ensemble}** ({results[best_ensemble]['ensemble_pr_mean']:.4f})",
+        f"Best single-model PR AUC: **{DISPLAY_NAMES.get(best_single, best_single)}** ({results[best_single]['single_pr_mean']:.4f})",
+        f"Best ensemble PR AUC: **{DISPLAY_NAMES.get(best_ensemble, best_ensemble)}** ({results[best_ensemble]['ensemble_pr_mean']:.4f})",
         "",
         "| Variant | Source | Single ROC | Single PR | ΔPR vs Full | Ensemble ROC | Ensemble PR | ΔEns PR vs Full |",
         "|---|---|---:|---:|---:|---:|---:|---:|",

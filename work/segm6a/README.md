@@ -2,6 +2,8 @@
 
 本目录用于开发以 m6Anet 为强 baseline 的 context-aware residual m6A detection 模型。官方源码 `m6anet/` 保持不动，仅作为数据处理参考、强 baseline 和评价标准。
 
+ContextResidualMIL 是在 m6Anet read-level MIL 框架上的扩展，而不是完全脱离 m6Anet 的独立架构：它继承 m6Anet 的输入形式、read-level 编码器和 noisy-OR 聚合思想，并新增 motif-aware soft segmentation、read-context Transformer、多统计量聚合和残差校准。最终配置 `context_residual_final.yaml` 不加载 m6Anet 权重、端到端从零训练，但结构上仍保留 m6Anet-compatible read branch。
+
 项目当前状态、真实指标和下一步计划以根目录的 `PROJECT_STATE.md` 为准。
 
 ## 当前主线
@@ -23,7 +25,8 @@
 - `run_ablation_combo_search.ps1`：运行组合配置搜索
 - `run_best_combo_long_control.ps1`：运行最优组合的长期对照
 - `summarize_combo_search.py`：汇总组合搜索
-- `configs/context_residual_minimal.yaml`：当前主配置
+- `configs/context_residual_final.yaml`：正式主配置
+- `configs/context_residual_minimal.yaml`：旧冻结基础分支对照配置
 
 模型输入为每个 site 的 20 条 read、3 位置 × 3 统计量特征，经过基础 m6Anet 分支、soft segmentation、read-context Transformer、multi-pooling 和残差修正后输出 site-level 概率。
 
@@ -50,7 +53,7 @@ cd D:\Program_projects\m6Anet\work\segm6a
 
 结果目录：`experiments/ablation_final/`，汇总文件为 `summary.md`、`summary.json`、`summary.csv`；长期对照在 `experiments/ablation_final_long/`。
 
-组合配置搜索：`configs/combo_from_scratch_no_clip.yaml` 是当前最优配置，结果在 `experiments/ablation_combo_search/`，长期对照在 `experiments/ablation_combo_search_long/`。
+组合配置搜索的最终主配置是 `configs/context_residual_final.yaml`（开发阶段目录名 `from_scratch_no_clip` 仅用于实验追溯）。结果在 `experiments/ablation_combo_search/`，长期对照在 `experiments/ablation_combo_search_long/`。
 
 ## 固定窗口 baseline
 
@@ -105,6 +108,7 @@ D:/Program_projects/m6Anet/work/segm6a/cache/hct116_full
 
 - 不修改官方 `D:\Program_projects\m6Anet\m6anet` 源码；
 - 所有新模型代码放在 `work/segm6a/`；
+- 将 ContextResidualMIL 定位为 m6Anet 框架的 context-aware 扩展，不宣称完全独立发明；
 - 所有比较使用相同 HCT116 数据划分和评价脚本；
 - 不恢复已被移除的旧 3 位置独立 segmentation 方案；
 - 最终实验矩阵以 `PROJECT_STATE.md` 中的下一步计划为准。

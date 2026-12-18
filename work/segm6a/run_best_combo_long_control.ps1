@@ -5,7 +5,7 @@ $Python = "C:\Users\86157\miniconda3\envs\torch_env\python.exe"
 $BaseOut = "experiments\ablation_combo_search_long"
 New-Item -ItemType Directory -Force -Path $BaseOut | Out-Null
 $Variant = "from_scratch_no_clip"
-$Config = "configs\combo_from_scratch_no_clip.yaml"
+$Config = "configs\context_residual_final.yaml"
 $Checkpoints = @()
 foreach ($Seed in 42, 43, 44) {
     $Out = Join-Path $BaseOut ("{0}_seed{1}" -f $Variant, $Seed)

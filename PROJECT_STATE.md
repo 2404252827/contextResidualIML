@@ -6,6 +6,15 @@
 
 以 m6Anet 为强 baseline，构建 context-aware residual MIL m6A detection 模型，最终形成方法论文。
 
+## 项目定位
+
+ContextResidualMIL 是在 m6Anet read-level MIL 框架上的 context-aware 扩展模型，而不是完全脱离 m6Anet、全由本项目从零设计的全新架构。
+
+- 继承 m6Anet 的输入形式、read-level MLP 编码器和 noisy-OR 聚合思想
+- 新增 motif embedding、3 位置 soft segmentation、read-context Transformer、attention/多统计量聚合和残差校准
+- 最终配置不加载 m6Anet 预训练权重，所有分支端到端从随机初始化训练；但结构上仍保留 m6Anet-compatible read branch
+- 因此论文中应表述为 “a context-aware residual extension of m6Anet”，不要表述为完全独立发明的新框架
+
 ## 环境
 
 - 项目目录：`D:\Program_projects\m6Anet`
@@ -211,11 +220,13 @@ site bag [B, 20, 9]
 - `work\segm6a\experiments\ablation_combo_search\summary.csv`
 - `work\segm6a\experiments\ablation_combo_search\diagnostic_analysis.json`
 
+开发搜索阶段目录名仅用于实验追溯，正式论文和配置统一使用 `context_residual_final`。
+
 搜索组合包括：
 
 - `train_base_no_clip`
 - `train_base_no_clip_no_consistency`
-- `from_scratch_no_clip`
+- `context_residual_final`（开发目录：`from_scratch_no_clip`）
 - `from_scratch_no_clip_no_consistency`
 
 | 配置 | Ensemble ROC | Ensemble PR | 相对当前 full 的 PR 变化 |
@@ -225,10 +236,10 @@ site bag [B, 20, 9]
 | train_base | 0.9322 ± 0.0015 | 0.5175 ± 0.0057 | +0.0070 |
 | train_base_no_clip_no_consistency | 0.9333 ± 0.0014 | 0.5200 ± 0.0054 | +0.0095 |
 | from_scratch | 0.9341 ± 0.0014 | 0.5289 ± 0.0046 | +0.0184 |
-| **from_scratch_no_clip（当前最优）** | **0.9349 ± 0.0012** | **0.5299 ± 0.0029** | **+0.0194** |
-| from_scratch_no_clip_no_consistency | 0.9347 ± 0.0012 | 0.5278 ± 0.0032 | +0.0173 |
+| **ContextResidualMIL (final)** | **0.9349 ± 0.0012** | **0.5299 ± 0.0029** | **+0.0194** |
+| ContextResidualMIL w/o consistency | 0.9347 ± 0.0012 | 0.5278 ± 0.0032 | +0.0173 |
 
-最优配置：`configs\combo_from_scratch_no_clip.yaml`
+最优配置：`configs\context_residual_final.yaml`
 
 - 单模型：ROC AUC 0.9295 ± 0.0029，PR AUC 0.5163 ± 0.0024
 - 3-seed ensemble：ROC AUC 0.9349 ± 0.0012，PR AUC 0.5299 ± 0.0029
@@ -250,13 +261,14 @@ site bag [B, 20, 9]
    - 去掉 clip 在冻结、train_base 和 from_scratch 设置下整体上都带来正向收益，说明当前裁剪偏强
 
 3. **consistency 不是当前配置落后的主要原因**
-   - 在当前 full 中去掉 consistency 略有提升，但在最优 `from_scratch_no_clip` 中保留 consistency 反而略好
+   - 在当前 full 中去掉 consistency 略有提升，但在最优 `context_residual_final` 中保留 consistency 反而略好
    - 其影响明显小于基础分支是否训练和是否 clip，因此应作为次要超参数看待
 
 4. **结论**
    - 当前 full 是偏保守配置，适合作为“m6Anet + 小幅残差修正”的起点，但不是最优
    - 当前最优方向是：**from-scratch + 不裁剪 + consistency=0.05**
    - 如果希望保留 m6Anet 预训练影响，次优方案是 `train_base_no_clip_no_consistency`，ensemble PR 为 0.5200
+
 ### 8. k-mer segmentation 探索
 
 - 代码：`work\segm6a\models\kmer_segmentation_mil.py`、`work\segm6a\train_kmer_segmentation.py`
@@ -273,15 +285,16 @@ site bag [B, 20, 9]
 
 - 正式 m6Anet 复现、固定窗口 baseline、ContextResidual 主模型和完整多 seed 消融均已完成
 - 正式多 seed 消融矩阵和组合配置搜索均已完成
-- 当前最优配置为 `configs\combo_from_scratch_no_clip.yaml`：ensemble ROC 0.9349、PR 0.5299
-- 当前默认主配置仍是 `configs\context_residual_minimal.yaml`（冻结基础分支 + clip=2.5 + consistency=0.05）
+- 正式主配置为 `configs\context_residual_final.yaml`：ensemble ROC 0.9349、PR 0.5299
+- 旧配置 `configs\context_residual_minimal.yaml`（冻结基础分支 + clip=2.5 + consistency=0.05）保留为消融基线，不再作为正式主配置
 - 当前没有仍在运行的训练进程
 - 还没有使用原始 FAST5 长电流窗口
+
 ## 下一步
 
-1. 决定是否将最优配置 `combo_from_scratch_no_clip.yaml` 提升为默认主配置
-2. 如果需要保留 m6Anet 预训练联系，评估 `train_base_no_clip_no_consistency` 是否更适合作为论文主结果
-3. 用最终选定配置固定最终 3-seed 主结果、ensemble、bootstrap 和 coverage-stratified 分析
+1. 以 `context_residual_final.yaml` 作为正式主配置，用正式命名重跑并固定最终 5-seed 主实验
+2. 如果需要保留 m6Anet 预训练联系，将 `train_base_no_clip_no_consistency` 作为可选对照，而不是主结果
+3. 用最终选定配置固定最终 5-seed 主结果、ensemble、bootstrap 和 coverage-stratified 分析
 4. 增加跨数据集、跨 chemistry 验证
 5. 生成最终论文主表、消融表和图表
 6. 每次确定最终配置和实验后及时做 Git commit，保持代码、配置和文档同步
