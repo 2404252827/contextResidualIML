@@ -20,6 +20,9 @@
 - `run_ablation_matrix.ps1`：运行正式多 seed 消融矩阵
 - `run_full_long_control.ps1`：运行完整模型 20 epoch 对照
 - `summarize_ablation.py`：汇总消融结果、生成 JSON/CSV/Markdown
+- `run_ablation_combo_search.ps1`：运行组合配置搜索
+- `run_best_combo_long_control.ps1`：运行最优组合的长期对照
+- `summarize_combo_search.py`：汇总组合搜索
 - `configs/context_residual_minimal.yaml`：当前主配置
 
 模型输入为每个 site 的 20 条 read、3 位置 × 3 统计量特征，经过基础 m6Anet 分支、soft segmentation、read-context Transformer、multi-pooling 和残差修正后输出 site-level 概率。
@@ -46,6 +49,8 @@ cd D:\Program_projects\m6Anet\work\segm6a
 - `from_scratch`：不加载 m6Anet 权重，所有分支随机初始化
 
 结果目录：`experiments/ablation_final/`，汇总文件为 `summary.md`、`summary.json`、`summary.csv`；长期对照在 `experiments/ablation_final_long/`。
+
+组合配置搜索：`configs/combo_from_scratch_no_clip.yaml` 是当前最优配置，结果在 `experiments/ablation_combo_search/`，长期对照在 `experiments/ablation_combo_search_long/`。
 
 ## 固定窗口 baseline
 

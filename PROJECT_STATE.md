@@ -202,7 +202,62 @@ site bag [B, 20, 9]
    - `train_base` 相比冻结基础分支：ensemble PR +0.0070
    - `from_scratch` 最强：ensemble PR 0.5289，相比冻结 full 提升 +0.0184，相比同一协议 m6Anet 分支提升约 +0.0456
 
-### 7. k-mer segmentation 探索
+### 7. 组合配置搜索与最优配置
+
+组合搜索结果：
+
+- `work\segm6a\experiments\ablation_combo_search\summary.md`
+- `work\segm6a\experiments\ablation_combo_search\summary.json`
+- `work\segm6a\experiments\ablation_combo_search\summary.csv`
+- `work\segm6a\experiments\ablation_combo_search\diagnostic_analysis.json`
+
+搜索组合包括：
+
+- `train_base_no_clip`
+- `train_base_no_clip_no_consistency`
+- `from_scratch_no_clip`
+- `from_scratch_no_clip_no_consistency`
+
+| 配置 | Ensemble ROC | Ensemble PR | 相对当前 full 的 PR 变化 |
+|---|---:|---:|---:|
+| 当前 full（冻结 + clip + consistency） | 0.9311 ± 0.0016 | 0.5105 ± 0.0051 | 0.0000 |
+| no_clip | 0.9302 ± 0.0016 | 0.5153 ± 0.0046 | +0.0048 |
+| train_base | 0.9322 ± 0.0015 | 0.5175 ± 0.0057 | +0.0070 |
+| train_base_no_clip_no_consistency | 0.9333 ± 0.0014 | 0.5200 ± 0.0054 | +0.0095 |
+| from_scratch | 0.9341 ± 0.0014 | 0.5289 ± 0.0046 | +0.0184 |
+| **from_scratch_no_clip（当前最优）** | **0.9349 ± 0.0012** | **0.5299 ± 0.0029** | **+0.0194** |
+| from_scratch_no_clip_no_consistency | 0.9347 ± 0.0012 | 0.5278 ± 0.0032 | +0.0173 |
+
+最优配置：`configs\combo_from_scratch_no_clip.yaml`
+
+- 单模型：ROC AUC 0.9295 ± 0.0029，PR AUC 0.5163 ± 0.0024
+- 3-seed ensemble：ROC AUC 0.9349 ± 0.0012，PR AUC 0.5299 ± 0.0029
+- 相对当前 full ensemble：ROC AUC +0.0038，PR AUC +0.0194
+- 相对同一评估协议下的冻结 m6Anet 分支（0.9198 / 0.4833）：ROC AUC +0.0151，PR AUC +0.0466
+- 20 epoch + early stopping 长训练对照结果与 5 epoch 完全一致，三个 seed 最优 epoch 仍为 4、5、4
+
+为什么当前 full 不是最好：
+
+1. **冻结基础分支限制了表示适配**
+   - 冻结 full 的验证 PR AUC 峰值均值约 0.4789
+   - `train_base` 约 0.4898，`from_scratch` 约 0.5002
+   - 冻结时残差平均绝对值约 1.70，from-scratch 约 3.49
+   - 说明冻结分支像一个固定的强先验，新增的 context/segmentation 分支只能在它的判断附近做小修正；解冻或从头训练后，基础表示与新分支可以共同适配，模型收益更大
+
+2. **clip=2.5 截断了有信息的尾部特征**
+   - 约 2.4% 的标准化特征值超过 ±2.5
+   - 约 18.5% 的 read 至少有一个特征被裁剪
+   - 去掉 clip 在冻结、train_base 和 from_scratch 设置下整体上都带来正向收益，说明当前裁剪偏强
+
+3. **consistency 不是当前配置落后的主要原因**
+   - 在当前 full 中去掉 consistency 略有提升，但在最优 `from_scratch_no_clip` 中保留 consistency 反而略好
+   - 其影响明显小于基础分支是否训练和是否 clip，因此应作为次要超参数看待
+
+4. **结论**
+   - 当前 full 是偏保守配置，适合作为“m6Anet + 小幅残差修正”的起点，但不是最优
+   - 当前最优方向是：**from-scratch + 不裁剪 + consistency=0.05**
+   - 如果希望保留 m6Anet 预训练影响，次优方案是 `train_base_no_clip_no_consistency`，ensemble PR 为 0.5200
+### 8. k-mer segmentation 探索
 
 - 代码：`work\segm6a\models\kmer_segmentation_mil.py`、`work\segm6a\train_kmer_segmentation.py`
 - `kmer_segmentation_smoke`：1 epoch，Test ROC AUC 0.9005，Test PR AUC 0.4270
@@ -216,19 +271,18 @@ site bag [B, 20, 9]
 
 ## 当前状态
 
-- 正式 m6Anet 复现、固定窗口 baseline 和 ContextResidual 主模型均已完成
-- 正式多 seed 消融矩阵已完成并汇总到 `experiments\ablation_final\summary.*`
-- 当前正式结论是：冻结 full ensemble 的 ROC/PR 为 0.9311/0.5105；from_scratch 达到 0.9341/0.5289
-- 当前主配置仍保留冻结基础分支、clip=2.5 和 consistency=0.05，尚未根据消融结果切换
+- 正式 m6Anet 复现、固定窗口 baseline、ContextResidual 主模型和完整多 seed 消融均已完成
+- 正式多 seed 消融矩阵和组合配置搜索均已完成
+- 当前最优配置为 `configs\combo_from_scratch_no_clip.yaml`：ensemble ROC 0.9349、PR 0.5299
+- 当前默认主配置仍是 `configs\context_residual_minimal.yaml`（冻结基础分支 + clip=2.5 + consistency=0.05）
 - 当前没有仍在运行的训练进程
 - 还没有使用原始 FAST5 长电流窗口
-
 ## 下一步
 
-1. 决定是否将主配置升级为消融中表现更好的设置：至少考虑移除 clip，并进一步验证解冻基础分支或 from_scratch
-2. 在最终选定配置上补跑 3 seed 主模型和最终 ensemble，更新主结果
-3. 如果选择解冻/from_scratch，进一步验证与 m6Anet 预训练权重的关系及训练稳定性
+1. 决定是否将最优配置 `combo_from_scratch_no_clip.yaml` 提升为默认主配置
+2. 如果需要保留 m6Anet 预训练联系，评估 `train_base_no_clip_no_consistency` 是否更适合作为论文主结果
+3. 用最终选定配置固定最终 3-seed 主结果、ensemble、bootstrap 和 coverage-stratified 分析
 4. 增加跨数据集、跨 chemistry 验证
-5. 生成最终论文主表、消融表和 coverage-stratified 图
+5. 生成最终论文主表、消融表和图表
 6. 每次确定最终配置和实验后及时做 Git commit，保持代码、配置和文档同步
 7. 根据最终结果决定是否升级到原始 FAST5 长信号方向
