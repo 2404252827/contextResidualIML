@@ -42,20 +42,7 @@
 
 用于基因组坐标到转录本坐标的映射。
 
-## 5. HCT116 外部验证 processed 数据
-
-`public/m6Anet/SGNex_Hct116_directRNA_replicate4_run3_full`
-
-- 来源：SG-NEx HCT116 direct RNA replicate 4 run 3 的 processed m6Anet 数据
-- 与训练来源 replicate 3 run 1 相互独立，用于 cross-run 外部验证
-- `data.json`：约 2.56 GB
-- `data.info`：约 67 MB
-- `data.index`：约 64 MB
-- `data.readcount`：约 35 MB
-
-与 `HCT116_full_labelled/data.readcount.labelled` 按 `(transcript_id, transcript_position)` 匹配并筛选 `n_reads >= 20` 后，得到 138,652 个位点（阳性 6,548）和 16,800,047 条 read。原始 split 分布：Train 94,923 / Val 23,952 / Test 19,777。
-
-## 6. 外部验证标签表
+## 5. 外部验证标签表
 
 `public/external_validation/`
 
@@ -65,8 +52,15 @@
 
 这些表为 genomic coordinate 级别标签，尚无 read-level processed m6Anet `data.json`，不能直接输入当前模型；用于后续跨细胞系/跨 chemistry 验证的数据获取和映射准备。
 
-## 7. 原始 HCT116 数据
+## 6. 原始 HCT116 数据
 
 `public/SG-NEx/ERR9286494.tar.gz`：原始 FAST5 数据。
 
 `public/SG-NEx/ERR9286494/`：配套 FASTQ 和 transcriptome BAM。
+
+## 7. 外部验证候选数据集调研文件（未最终选定）
+
+以下文件是筛选第二数据集/第二 chemistry 时下载的小型候选元数据，不是正式外部验证结果；在用户确认前不继续下载大文件：
+
+- `public/external_candidates/m6A_Atlas/`：m6A-Atlas 人类基础位点表与相对甲基化表
+- `public/m6Anet/SGNex_A549_directRNA_replicate5_run1/`：仅 `data.info` 与 `data.readcount`，尚未下载 `data.json`

@@ -70,34 +70,26 @@ ContextResidualMIL 是在 m6Anet read-level MIL 框架上的扩展，而不是�
 
 该分支当前不是主线，完整实验尚未收尾。
 
-## 外部验证（数据已准备，正式评估待运行）
+## 外部验证（候选数据集待用户确认）
 
-脚本：
+HCT116 replicate 4 run 3 已删除：它只是同一细胞系、同一 chemistry 的独立 run，不能作为论文中的第二数据集/第二 chemistry 验证。HEK293T 原始 FAST5 约 38 GB，也不作为当前路线。
+
+保留的通用脚本：
 
 - `prepare_external_dataset.py`：将外部 processed m6Anet 数据与标签转换为与训练缓存兼容的格式
 - `evaluate_external_validation.py`：加载最终 5 个 checkpoint 和 m6Anet baseline，在外部缓存上计算 ROC/PR、配对 bootstrap，并保存 JSON/Markdown/NPZ
-- `run_external_hct116_rep4.ps1`：HCT116 replicate 4 run 3 一键运行脚本
 
-已准备数据：
+当前候选方案：
 
-- 来源：SG-NEx `SGNex_Hct116_directRNA_replicate4_run3`，与训练来源 replicate 3 run 1 独立
-- 标签：`HCT116_full_labelled/data.readcount.labelled`，按 `(transcript_id, transcript_position)` 匹配
-- 缓存：`cache/hct116_replicate4_run3_external/Test/`
-- `n_reads >= 20`：138,652 个位点（6,548 阳性），16,800,047 条 read
-- 原始 split：Train 94,923 / Val 23,952 / Test 19,777
+- SG-NEx A549 directRNA processed m6Anet 特征（`data.json` 约 773 MB）+ m6A-Atlas A549 m6A-CLIP-seq 标签（8,162 个正位点）
+- 目前只下载了 A549 的 `data.info`、`data.readcount` 和 m6A-Atlas 人类标签表，尚未下载 A549 `data.json`
+- 在用户确认是否下载之前，不下载新的大文件、不运行正式外部评估
 
-评估时输出 `all`、`heldout_test`、`heldout_val`、`seen_train_positions` 四组结果。`heldout_test` 是主要 cross-run 指标；`seen_train_positions` 用于检查模型是否依赖训练位点记忆。
+已被排除/暂不采用：
 
-运行方式（明天执行正式评估）：
-
-```powershell
-cd D:\Program_projects\m6Anet\work\segm6a
-.\run_external_hct116_rep4.ps1
-```
-
-预期输出：`experiments/external_validation/hct116_replicate4_run3.json`、同名 `.md` 和 `.npz`。
-
-限制：这是独立 run 的 HCT116 direct RNA 数据，属于 cross-run 验证，不是跨细胞系或跨 chemistry 验证。HEK293T/Arabidopsis 标签表已保存在 `data/public/external_validation/`，但缺少对应 read-level processed m6Anet `data.json`，暂时不能直接运行。
+- HCT116 其他 replicate/run：同细胞系同 chemistry，已删除
+- HEK293T 原始 FAST5：约 38 GB，不采用
+- NanoBaseLib/ENA curlcake：下载速度很慢或需要额外预处理，暂不作为首选
 
 ## 目录结构
 
@@ -127,16 +119,11 @@ D:/Program_projects/m6Anet/data/public/m6Anet/HCT116_full_labelled
 D:/Program_projects/m6Anet/work/segm6a/cache/hct116_full
 ```
 
-HCT116 外部验证 processed 数据位于：
+外部验证候选数据调研文件（尚未最终选定）：
 
 ```text
-D:/Program_projects/m6Anet/data/public/m6Anet/SGNex_Hct116_directRNA_replicate4_run3_full
-```
-
-外部验证缓存位于：
-
-```text
-D:/Program_projects/m6Anet/work/segm6a/cache/hct116_replicate4_run3_external
+D:/Program_projects/m6Anet/data/public/external_candidates/m6A_Atlas
+D:/Program_projects/m6Anet/data/public/m6Anet/SGNex_A549_directRNA_replicate5_run1
 ```
 
 HEK293T/Arabidopsis 外部标签表位于：

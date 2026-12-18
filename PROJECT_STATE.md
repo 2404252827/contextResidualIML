@@ -39,36 +39,18 @@ ContextResidualMIL 是在 m6Anet read-level MIL 框架上的 context-aware 扩�
 
 划分直接使用 `data.readcount.labelled` 中的 `set_type`，不另建 splits.csv。
 
-### 外部验证数据（HCT116 replicate 4 run 3）
+### 外部验证数据状态（待选择，尚未下载正式数据）
 
-`data\public\m6Anet\SGNex_Hct116_directRNA_replicate4_run3_full` 是 SG-NEx HCT116 direct RNA replicate 4 run 3 的完整 processed m6Anet 数据，与训练所用 replicate 3 run 1 独立，用于先做 cross-run 外部验证。
-
-将 rep4 run3 的 `data.info` 与 `HCT116_full_labelled\data.readcount.labelled` 按 `(transcript_id, transcript_position)` 做 inner join，并筛选 `n_reads >= 20` 后：
-
-- 匹配位点：138,652（阳性 6,548，阴性 132,104）
-- read-level 特征：16,800,047 条 read
-- 原始 split：Train 94,923（4,573 阳性）、Val 23,952（1,123 阳性）、Test 19,777（852 阳性）
-
-外部缓存：`work\segm6a\cache\hct116_replicate4_run3_external\Test\`。`site_meta.csv` 保留 `original_set_type`，评估脚本会分别输出：
-
-- `heldout_test`：原始 Test 位点在独立 run 上的表现（主要外部指标）
-- `heldout_val`：原始 Val 位点（训练未使用，但用于 checkpoint 选择）
-- `seen_train_positions`：训练时见过的位点，用于检查 site memorization
-- `all`：全部匹配位点
-
-`data\public\external_validation\` 还保存了 HEK293T 和 Arabidopsis 的标签/划分表：
-
-- `HEK293T_Table2_m6ACE_labels.csv`：75,369 行，5,044 正样本
-- `HEK293T_Table4_split_labels.csv`：72,709 行，4,958 正样本，含 Train/Val/Test
-- `Arabidopsis_VIRC_Table5_labels.csv`：379,679 行，5,950 正样本，含 Train/Val/Test
-
-这些表是 genomic coordinate 标签，尚无对应的 read-level processed m6Anet `data.json`，因此当前不能直接输入模型；它们作为后续跨细胞系/跨 chemistry 验证的标签准备。
+- HCT116 replicate 4 run 3 已删除，不再作为第二数据集或第二 chemistry 的外部验证。
+- HEK293T 原始 FAST5 约 38 GB，不采用原始数据处理路线。
+- `data\public\external_validation\` 保存 HEK293T/Arabidopsis 标签表，仅作为候选标签参考，尚无匹配的 read-level processed 特征。
+- 新的大文件下载必须先得到用户确认。
 
 ### 其他数据
 
 - 训练来源 processed m6Anet：`data\public\m6Anet\SGNex_Hct116_directRNA_replicate3_run1_full`
-- 外部验证 processed m6Anet：`data\public\m6Anet\SGNex_Hct116_directRNA_replicate4_run3_full`
 - 外部验证标签表：`data\public\external_validation`
+- 候选数据集调研文件（待确认）：`data\public\external_candidates\m6A_Atlas`、`data\public\m6Anet\SGNex_A549_directRNA_replicate5_run1`（仅 `data.info`/`data.readcount`）
 - 论文补充表：`data\public\m6anet_paper_supplementary`
 - 参考 GTF：`data\public\annotations\hg38_sequins_SIRV_ERCCs_longSIRVs_corrected.gtf`
 - 原始 FAST5/FASTQ/BAM：`data\public\SG-NEx`
@@ -196,29 +178,23 @@ site bag [B, 20, 9]
 
 该方向目前为探索性分支，不是当前主线。
 
-### 8. 外部验证数据准备（2026-12-18）
+### 8. 外部验证候选数据集筛选（待用户确认）
 
-已完成：
+已移除：
 
-- 下载 SG-NEx `SGNex_Hct116_directRNA_replicate4_run3` 官方 4 个文件：`data.info`、`data.index`、`data.json`、`data.readcount`
-- 构建外部验证缓存 `work\segm6a\cache\hct116_replicate4_run3_external\Test\`
-- 新增通用外部缓存脚本 `work\segm6a\prepare_external_dataset.py`
-- 新增外部评估脚本 `work\segm6a\evaluate_external_validation.py`
-- 新增一键脚本 `work\segm6a\run_external_hct116_rep4.ps1`
-- 已完成缓存构建脚本、DataLoader、5 个最终 checkpoint + m6Anet baseline 加载和评估流程的冒烟测试
+- HCT116 replicate 4 run 3 的原始数据、缓存和专用运行脚本已删除。它只是同细胞系、同 chemistry 的独立 run，不足以作为论文中的第二数据集/第二 chemistry 验证。
 
-外部评估协议：最终 5 个 `context_residual_final` checkpoint × 5 个 20-read view，3 个评估 view seed（42、123、2024），与 `m6anet_train_full_50epoch\avg_loss.pt` 在同一批外部 views 上比较；输出 ROC AUC、PR AUC、paired bootstrap ΔPR，并保存 JSON、Markdown 和预测 NPZ。
+已调研候选：
 
-**正式外部评估尚未运行，按要求留到明天。** 明天执行：
+1. **SG-NEx A549 directRNA processed m6Anet + m6A-Atlas A549 m6A-CLIP-seq 标签**：A549 是不同细胞系，m6A-Atlas 提供 8,162 个 A549 m6A-CLIP-seq 正位点（GSE71154）。若采用，需要下载 A549 `data.json`（约 773 MB）；目前只下载了 `data.info` 和 `data.readcount` 用于检查，尚未下载 `data.json`，等待用户确认。
+2. **NanoBaseLib curlcake / ENA PRJEB82528 RNA004 curlcake**：可能提供不同 chemistry 或合成 RNA 外部验证，但 Zenodo/ENA 下载速度很慢，或者需要额外的信号预处理流程，目前不作为首选。
+3. **HEK293T 原始数据**：单个 replicate 压缩 FAST5 约 38 GB，用户已明确不采用。
 
-```powershell
-cd D:\Program_projects\m6Anet\work\segm6a
-.\run_external_hct116_rep4.ps1
-```
+通用脚本 `work\segm6a\prepare_external_dataset.py` 和 `work\segm6a\evaluate_external_validation.py` 保留，待确定数据集后再生成专用一键脚本。**在用户确认候选数据集之前，不下载新的大文件、不运行正式外部评估。**
 
-预期输出：`work\segm6a\experiments\external_validation\hct116_replicate4_run3.json`、同名 `.md` 和 `.npz`。
-
-说明：该数据集是独立 run 的 HCT116 direct RNA 数据，属于 cross-run 验证；它不等于跨细胞系或跨 chemistry 验证。
+调研阶段已下载的小文件（不是正式外部验证数据）：
+- `data\public\external_candidates\m6A_Atlas\`：m6A-Atlas 人类基础位点表和相对甲基化表
+- `data\public\m6Anet\SGNex_A549_directRNA_replicate5_run1\`：仅 `data.info` 和 `data.readcount`
 
 ## 已移除的探索性内容
 
@@ -233,15 +209,16 @@ cd D:\Program_projects\m6Anet\work\segm6a
 - 正式 m6Anet 复现、固定窗口 baseline 和 ContextResidualMIL 主模型均已完成
 - 最终 5-seed 主实验和论文级一因子消融已完成
 - 最终主模型 ensemble：ROC AUC 0.9379，PR AUC 0.5306
-- HCT116 replicate 4 run 3 外部验证数据和缓存已准备完成；正式外部评估尚未运行
-- 目前只有 HCT116 cross-run 外部验证，尚无第二细胞系/第二 chemistry 的 read-level 结果
+- HCT116 replicate 4 run 3 已删除，不再作为外部验证数据
+- 第二数据集/第二 chemistry 的候选数据集尚待用户确认；确认前不下载新的大文件
+- 尚无跨细胞系或跨 chemistry 的正式外部评估结果
 - 当前没有仍在运行的训练进程
 - 还没有使用原始 FAST5 长电流窗口
 
 ## 下一步
 
-1. 明天运行 `.\run_external_hct116_rep4.ps1`，完成 HCT116 replicate 4 run 3 外部评估，并对比 heldout_test、heldout_val 和 seen_train_positions
-2. 根据外部结果判断 cross-run 泛化与 site memorization，再获取 HEK293T/Arabidopsis 或第二 chemistry 的 read-level processed 数据，补做跨细胞系/跨 chemistry 验证（仅标签表不够）
+1. 向用户汇报候选外部数据集及下载成本，等待用户决定；未确认前不下载新的大文件
+2. 获得确认后，下载对应数据集，构建外部缓存并运行最终 5-seed ensemble vs m6Anet 的正式外部评估
 3. 基于 `experiments\final_ablation\summary.*` 整理最终论文主表和消融表
 4. 补充 coverage-stratified、F1/MCC 和校准分析（如论文需要）
 5. 生成最终图表和论文方法部分文字
