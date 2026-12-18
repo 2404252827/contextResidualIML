@@ -25,6 +25,9 @@ ContextResidualMIL 是在 m6Anet read-level MIL 框架上的扩展，而不是�
 - `run_ablation_combo_search.ps1`：运行组合配置搜索
 - `run_best_combo_long_control.ps1`：运行最优组合的长期对照
 - `summarize_combo_search.py`：汇总组合搜索
+- `run_final_ablation.ps1`：运行最终论文级 5-seed 消融和 ensemble 评估
+- `summarize_final_ablation.py`：汇总最终消融和配对 bootstrap
+- `configs/final_ablations/`：最终主配置的一因子消融配置
 - `configs/context_residual_final.yaml`：正式主配置
 - `configs/context_residual_minimal.yaml`：旧冻结基础分支对照配置
 
@@ -54,6 +57,17 @@ cd D:\Program_projects\m6Anet\work\segm6a
 结果目录：`experiments/ablation_final/`，汇总文件为 `summary.md`、`summary.json`、`summary.csv`；长期对照在 `experiments/ablation_final_long/`。
 
 组合配置搜索的最终主配置是 `configs/context_residual_final.yaml`（开发阶段目录名 `from_scratch_no_clip` 仅用于实验追溯）。结果在 `experiments/ablation_combo_search/`，长期对照在 `experiments/ablation_combo_search_long/`。
+
+## 最终论文级消融（5 seeds）
+
+脚本：`run_final_ablation.ps1`；配置：`configs/final_ablations/`；结果：`experiments/final_ablation/summary.md`。
+
+最终主模型：5-seed ensemble ROC 0.9379 ± 0.0008，PR 0.5306 ± 0.0022。
+
+- `without_segmentation`：ensemble PR 0.5240（相对主模型 -0.0066，bootstrap 95% CI [-0.0132, -0.0015]）
+- `without_transformer`：ensemble PR 0.5237（-0.0069，[-0.0163, -0.0012]）
+- `without_consistency`：ensemble PR 0.5283（-0.0023，[-0.0042, -0.0011]）
+- `with_feature_clipping`：ensemble PR 0.5282（-0.0024，[-0.0049, +0.0013]）
 
 ## 固定窗口 baseline
 

@@ -245,7 +245,7 @@ site bag [B, 20, 9]
 - 3-seed ensemble：ROC AUC 0.9349 ± 0.0012，PR AUC 0.5299 ± 0.0029
 - 相对当前 full ensemble：ROC AUC +0.0038，PR AUC +0.0194
 - 相对同一评估协议下的冻结 m6Anet 分支（0.9198 / 0.4833）：ROC AUC +0.0151，PR AUC +0.0466
-- 20 epoch + early stopping 长训练对照结果与 5 epoch 完全一致，三个 seed 最优 epoch 仍为 4、5、4
+- 20 epoch + early stopping 长训练对照结果与 5 epoch 完全一致，三个 seed 最优 epoch 仍为 4、5、4（本节为 3-seed 组合搜索；最终 5-seed 论文级结果见下一节）
 
 为什么当前 full 不是最好：
 
@@ -269,7 +269,58 @@ site bag [B, 20, 9]
    - 当前最优方向是：**from-scratch + 不裁剪 + consistency=0.05**
    - 如果希望保留 m6Anet 预训练影响，次优方案是 `train_base_no_clip_no_consistency`，ensemble PR 为 0.5200
 
-### 8. k-mer segmentation 探索
+### 8. 最终论文级消融（5 seeds）
+
+结果目录：
+
+- `work\segm6a\experiments\final_ablation\summary.md`
+- `work\segm6a\experiments\final_ablation\summary.json`
+- `work\segm6a\experiments\final_ablation\summary.csv`
+
+统一协议：
+
+- seeds：42、43、44、45、46
+- 每个 checkpoint：5 个独立 20-read view
+- 每个变体：5 个 seed checkpoint × 5 个 view 的 ensemble，在 3 个评估 view seed 上汇总
+- 配对 bootstrap：基于主模型和对应消融在相同 test sites、相同 view seed 上的预测
+- 所有变体的最优 checkpoint 都出现在 epoch ≤ 5，平均最优 epoch 为 3.4
+
+| 变体 | 单模型 ROC | 单模型 PR | Ensemble ROC | Ensemble PR | ΔEns PR vs Main | Bootstrap ΔPR 95% CI | P(ΔPR>0) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **ContextResidualMIL (final)** | **0.9300 ± 0.0022** | **0.5123 ± 0.0061** | **0.9379 ± 0.0008** | **0.5306 ± 0.0022** | 0.0000 | — | — |
+| w/o segmentation | 0.9291 ± 0.0027 | 0.5083 ± 0.0073 | 0.9362 ± 0.0008 | 0.5240 ± 0.0042 | -0.0066 | [-0.0132, -0.0015] | 0.008 |
+| w/o Transformer | 0.9289 ± 0.0030 | 0.5138 ± 0.0134 | 0.9349 ± 0.0010 | 0.5237 ± 0.0047 | -0.0069 | [-0.0163, -0.0012] | 0.010 |
+| w/o consistency | 0.9292 ± 0.0024 | 0.5093 ± 0.0062 | 0.9375 ± 0.0008 | 0.5283 ± 0.0027 | -0.0023 | [-0.0042, -0.0011] | 0.000 |
+| with feature clipping | 0.9288 ± 0.0027 | 0.5090 ± 0.0060 | 0.9373 ± 0.0010 | 0.5282 ± 0.0032 | -0.0024 | [-0.0049, +0.0013] | 0.117 |
+
+参考：
+
+- 同一评估协议下的 m6Anet：ROC AUC 0.9198，PR AUC 0.4833
+- 冻结 m6Anet anchor 的旧 full ensemble：ROC AUC 0.9311，PR AUC 0.5105
+- 最终 ContextResidualMIL ensemble 相对 m6Anet：ROC AUC +0.0181，PR AUC +0.0473，PR AUC 相对提升约 9.8%
+- 最终 ContextResidualMIL ensemble 相对旧 full：ROC AUC +0.0068，PR AUC +0.0201
+
+消融结论：
+
+1. **segmentation 分支有稳定正贡献**
+   - 去掉后 ensemble PR 下降 0.0066
+   - bootstrap 95% CI 完全小于 0，P(ΔPR>0)=0.008
+
+2. **read-context Transformer 对 ensemble 有稳定正贡献**
+   - 去掉后 ensemble PR 下降 0.0069
+   - bootstrap 95% CI 完全小于 0，P(ΔPR>0)=0.010
+   - 单模型 PR 均值略高但方差大，说明 Transformer 的价值主要体现在多模型/多视角稳定性
+
+3. **consistency 的贡献较小但方向稳定**
+   - 去掉后 ensemble PR 下降 0.0023，单模型 PR 下降 0.0031
+   - bootstrap CI 完全小于 0，说明最终配置下保留 consistency 有小幅一致收益
+
+4. **feature clipping 没有表现出收益**
+   - 加入 clip=2.5 后 ensemble PR 下降 0.0024，单模型 PR 下降 0.0033
+   - 但 bootstrap CI 包含 0（P(ΔPR>0)=0.117），因此只能说明“没有证据支持 clipping 有益”，不能过度强调其负面影响
+   - 最终配置选择不裁剪特征
+
+### 9. k-mer segmentation 探索
 
 - 代码：`work\segm6a\models\kmer_segmentation_mil.py`、`work\segm6a\train_kmer_segmentation.py`
 - `kmer_segmentation_smoke`：1 epoch，Test ROC AUC 0.9005，Test PR AUC 0.4270
@@ -284,18 +335,17 @@ site bag [B, 20, 9]
 ## 当前状态
 
 - 正式 m6Anet 复现、固定窗口 baseline、ContextResidual 主模型和完整多 seed 消融均已完成
-- 正式多 seed 消融矩阵和组合配置搜索均已完成
-- 正式主配置为 `configs\context_residual_final.yaml`：ensemble ROC 0.9349、PR 0.5299
+- 正式多 seed 消融矩阵、组合配置搜索和最终论文级 5-seed 消融均已完成
+- 正式主配置为 `configs\context_residual_final.yaml`：5-seed ensemble ROC 0.9379、PR 0.5306
 - 旧配置 `configs\context_residual_minimal.yaml`（冻结基础分支 + clip=2.5 + consistency=0.05）保留为消融基线，不再作为正式主配置
 - 当前没有仍在运行的训练进程
 - 还没有使用原始 FAST5 长电流窗口
 
 ## 下一步
 
-1. 以 `context_residual_final.yaml` 作为正式主配置，用正式命名重跑并固定最终 5-seed 主实验
-2. 如果需要保留 m6Anet 预训练联系，将 `train_base_no_clip_no_consistency` 作为可选对照，而不是主结果
-3. 用最终选定配置固定最终 5-seed 主结果、ensemble、bootstrap 和 coverage-stratified 分析
-4. 增加跨数据集、跨 chemistry 验证
-5. 生成最终论文主表、消融表和图表
-6. 每次确定最终配置和实验后及时做 Git commit，保持代码、配置和文档同步
-7. 根据最终结果决定是否升级到原始 FAST5 长信号方向
+1. 基于 `experiments\final_ablation\summary.*` 整理最终论文主表和消融表
+2. 补充 coverage-stratified、F1/MCC 和校准分析（如论文需要）
+3. 增加跨数据集、跨 chemistry 验证
+4. 生成最终图表和论文方法部分文字
+5. 每次确定最终配置和实验后及时做 Git commit，保持代码、配置和文档同步
+6. 根据最终结果决定是否升级到原始 FAST5 长信号方向

@@ -119,6 +119,13 @@ def main():
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    np.savez_compressed(
+        out.with_suffix(".npz"),
+        y_true=y0,
+        final_probs=pf0,
+        base_probs=pb0,
+        n_reads=n0,
+    )
     print(json.dumps(summary["mean_over_seeds"], indent=2), flush=True)
     print("saved", out, flush=True)
 
