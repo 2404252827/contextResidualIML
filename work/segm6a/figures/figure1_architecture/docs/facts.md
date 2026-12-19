@@ -1,0 +1,30 @@
+# On-screen text
+
+- "Site bag"
+- "20 reads × 9 features"
+- "m6Anet-compatible"
+- "read branch (MLP)"
+- "Motif + 3-position"
+- "soft segmentation"
+- "Read-context"
+- "Transformer"
+- "Attention pooling +"
+- "multi-statistic summary"
+- "Residual calibration MLP"
+- "Δ = f(site features)"
+- "Site"
+- "probability"
+- "σ(base + Δ)"
+- "base site logit (noisy-OR)"
+- "segmentation summary"
+- "permutation-equivariant"
+
+# Joined multiline strings (as emitted by the renderer)
+
+- "Site bag20 reads × 9 features"
+- "m6Anet-compatibleread branch (MLP)"
+- "Motif + 3-positionsoft segmentation"
+- "Read-contextTransformer"
+- "Attention pooling +multi-statistic summary"
+- "Residual calibration MLPΔ = f(site features)"
+- "Siteprobabilityσ(base + Δ)"
