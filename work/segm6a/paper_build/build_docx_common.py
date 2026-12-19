@@ -10,7 +10,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 
 ARTICLE_DIR = Path(r"C:\Users\86157\Desktop\NCU作业\论文\文章")
-FIG_DIR = ARTICLE_DIR / "figures"
+FIG_DIR = Path(r"C:\Users\86157\Desktop\NCU作业\论文\图片\png")
 
 
 def parse_bib(path: Path) -> dict[str, dict]:

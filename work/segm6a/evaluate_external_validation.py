@@ -34,6 +34,7 @@ def main() -> None:
     parser.add_argument("--config", default="configs/context_residual_final.yaml")
     parser.add_argument("--checkpoints", required=True)
     parser.add_argument("--m6anet-checkpoint", default="results/m6anet_train_full_50epoch/avg_loss.pt")
+    parser.add_argument("--m6anet-checkpoints", default="", help="Optional comma-separated checkpoints for a multi-seed m6Anet ensemble")
     parser.add_argument("--view-seeds", default="42,123,2024")
     parser.add_argument("--n-views", type=int, default=5)
     parser.add_argument("--batch-size", type=int, default=512)
@@ -50,9 +51,21 @@ def main() -> None:
         raise ValueError("At least one checkpoint is required")
     models = [build_model(cfg, path, device)[0] for path in checkpoint_paths]
 
-    base_model = ContextResidualMILModel(freeze_base=True).to(device)
-    load_m6anet_into_context_model(base_model, args.m6anet_checkpoint, map_location="cpu")
-    base_model.eval()
+    base_checkpoints = (
+        [x.strip() for x in args.m6anet_checkpoints.split(",") if x.strip()]
+        if args.m6anet_checkpoints
+        else [args.m6anet_checkpoint]
+    )
+    base_models = []
+    for base_checkpoint in base_checkpoints:
+        base_model = ContextResidualMILModel(
+            use_segmentation=False,
+            use_transformer=False,
+            freeze_base=True,
+        ).to(device)
+        load_m6anet_into_context_model(base_model, base_checkpoint, map_location="cpu")
+        base_model.eval()
+        base_models.append(base_model)
 
     cache_dir = Path(args.cache_dir)
     cache_meta_path = cache_dir / "cache_meta.json"
@@ -120,7 +133,13 @@ def main() -> None:
         for model in models:
             probs, _, labels, n_reads = infer(model, dataset, device, args.batch_size)
             model_probs.append(probs)
-        _, base_probs, labels, n_reads = infer(base_model, dataset, device, args.batch_size)
+        base_prob_list = []
+        for base_model in base_models:
+            _, model_base_probs, labels, n_reads = infer(
+                base_model, dataset, device, args.batch_size
+            )
+            base_prob_list.append(model_base_probs)
+        base_probs = np.mean(np.stack(base_prob_list, axis=0), axis=0)
 
         probs_stack = np.stack(model_probs, axis=0)
         final_ensemble_probs = probs_stack.mean(axis=0)
@@ -200,6 +219,7 @@ def main() -> None:
         "cache_meta": cache_meta,
         "checkpoints": checkpoint_paths,
         "m6anet_checkpoint": args.m6anet_checkpoint,
+        "m6anet_checkpoints": base_checkpoints,
         "view_seeds": seeds,
         "per_view_seed": per_seed,
         "summary": summary_subsets,

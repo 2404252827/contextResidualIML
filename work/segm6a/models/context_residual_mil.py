@@ -55,6 +55,9 @@ class ContextResidualMILModel(nn.Module):
     4. Multi-pooling + motif-conditioned residual calibration. The final site
        logit is ``base_site_logit + delta`` where ``delta`` is initialized to
        zero, so training starts exactly at the frozen m6Anet baseline.
+    5. Optional position-contrast features. When enabled, each read receives
+       center-left, center-right, and left-right differences across the three
+       current statistics, and their bag mean/std are appended to the site MLP.
     """
 
     def __init__(
@@ -71,6 +74,7 @@ class ContextResidualMILModel(nn.Module):
         transformer_heads: int = 4,
         use_segmentation: bool = True,
         use_transformer: bool = True,
+        use_contrast: bool = False,
         freeze_base: bool = True,
         residual_init_zero: bool = True,
     ) -> None:
@@ -84,6 +88,8 @@ class ContextResidualMILModel(nn.Module):
         self.kmer_vocab = kmer_vocab
         self.use_segmentation = use_segmentation
         self.use_transformer = use_transformer
+        self.use_contrast = use_contrast
+        self.contrast_dim = 9 if use_contrast else 0
         self.freeze_base = freeze_base
         self.hidden_dim = hidden_dim
 
@@ -125,7 +131,7 @@ class ContextResidualMILModel(nn.Module):
         # normalized x (9) + relative x (9) + base hidden (32) + z0 (1) + z_rel (1)
         # + segment repr (32) + seg logit (1) + position weights (3)
         # + motif embedding flattened (24)
-        ctx_in_dim = (9 + 9 + 32 + 1 + 1 + (32 + 1 + 3 if use_segmentation else 0) + num_positions * motif_dim)
+        ctx_in_dim = (9 + 9 + self.contrast_dim + 32 + 1 + 1 + (32 + 1 + 3 if use_segmentation else 0) + num_positions * motif_dim)
         self.ctx_proj = nn.Sequential(
             nn.Linear(ctx_in_dim, hidden_dim),
             nn.LayerNorm(hidden_dim),
@@ -163,7 +169,7 @@ class ContextResidualMILModel(nn.Module):
         # Summary features: bag repr + three sorted read-logit summaries
         # (32 each) + four pooling logits/probs + motif context (24).
         summary_dim = 17 * (3 if use_segmentation else 2)
-        site_in_dim = hidden_dim + summary_dim + (4 if use_segmentation else 3) + 2 + 2 + num_positions * motif_dim
+        site_in_dim = hidden_dim + summary_dim + (4 if use_segmentation else 3) + 2 + 2 + num_positions * motif_dim + 2 * self.contrast_dim
         self.site_mlp = nn.Sequential(
             nn.Linear(site_in_dim, 128),
             nn.LayerNorm(128),
@@ -251,13 +257,24 @@ class ContextResidualMILModel(nn.Module):
         z_std = base_read_logit.std(dim=1, unbiased=False, keepdim=True).clamp_min(1e-3)
         z_rel = (base_read_logit - z_mean) / z_std
 
+        contrast = None
+        if self.use_contrast:
+            left = x[..., 0:3]
+            center = x[..., 3:6]
+            right = x[..., 6:9]
+            contrast = torch.cat([center - left, center - right, left - right], dim=-1)
+
         token_parts = [
             x,
             x_rel,
+        ]
+        if self.use_contrast:
+            token_parts.append(contrast)
+        token_parts.extend([
             base_h,
             base_read_logit.unsqueeze(-1),
             z_rel.unsqueeze(-1),
-        ]
+        ])
         if self.use_segmentation:
             token_parts.extend([seg_repr, seg_read_logit.unsqueeze(-1), pos_weights])
         token_parts.append(motif_flat)
@@ -282,6 +299,9 @@ class ContextResidualMILModel(nn.Module):
         site_parts = [bag_repr, z0_summary, ctx_summary]
         if self.use_segmentation:
             site_parts.append(_sorted_summary(seg_read_logit))
+        if self.use_contrast:
+            site_parts.append(contrast.mean(dim=1))
+            site_parts.append(contrast.std(dim=1, unbiased=False).clamp_min(1e-4))
         site_parts.extend([
             base_site_logit.unsqueeze(-1),
             ctx_site_logit.unsqueeze(-1),

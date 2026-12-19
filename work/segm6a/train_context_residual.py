@@ -16,6 +16,29 @@ from models import ContextResidualMILModel, load_m6anet_into_context_model
 from train_baselines import choose_threshold, compute_metrics, load_config, set_seed
 
 
+def augment_features(x: torch.Tensor, cfg: dict) -> torch.Tensor:
+    """Apply small, biologically plausible perturbations to normalised read features."""
+    if not cfg.get("augment", False):
+        return x
+    noise = float(cfg.get("aug_noise", 0.0))
+    if noise > 0:
+        x = x + noise * torch.randn_like(x)
+    scale = float(cfg.get("aug_scale", 0.0))
+    if scale > 0:
+        factor = 1.0 + scale * torch.randn(x.shape[0], x.shape[1], x.shape[2], 1, device=x.device, dtype=x.dtype)
+        x = x * factor
+    shift = float(cfg.get("aug_shift", 0.0))
+    if shift > 0:
+        offset = shift * torch.randn(x.shape[0], x.shape[1], x.shape[2], 1, device=x.device, dtype=x.dtype)
+        x = x + offset
+    p_drop = float(cfg.get("aug_flank_dropout", 0.0))
+    if p_drop > 0:
+        left_mask = (torch.rand(x.shape[0], x.shape[1], x.shape[2], 1, device=x.device) >= p_drop).to(x.dtype)
+        right_mask = (torch.rand(x.shape[0], x.shape[1], x.shape[2], 1, device=x.device) >= p_drop).to(x.dtype)
+        x = torch.cat([x[..., 0:3] * left_mask, x[..., 3:6], x[..., 6:9] * right_mask], dim=-1)
+    return x
+
+
 def evaluate(model, loader, device, criterion=None, base_only: bool = False, threshold=None):
     model.eval()
     probs_all, labels_all, base_probs_all = [], [], []
@@ -138,6 +161,7 @@ def main():
         transformer_heads=cfg.get("transformer_heads", 4),
         use_segmentation=cfg.get("use_segmentation", True),
         use_transformer=cfg.get("use_transformer", True),
+        use_contrast=cfg.get("use_contrast", False),
         freeze_base=freeze_base,
         residual_init_zero=True,
     ).to(device)
@@ -200,6 +224,7 @@ def main():
             k = batch["kmer_ids"].to(device)
             y = batch["label"].to(device)
             b, v, r, d = x.shape
+            x = augment_features(x, cfg)
 
             optimizer.zero_grad(set_to_none=True)
             out = model(x.reshape(b * v, r, d), k.unsqueeze(1).expand(-1, v, -1).reshape(b * v, 3))

@@ -39,6 +39,7 @@ def build_model(cfg: dict, checkpoint_path: str | Path, device: torch.device):
         transformer_heads=cfg.get("transformer_heads", 4),
         use_segmentation=cfg.get("use_segmentation", True),
         use_transformer=cfg.get("use_transformer", True),
+        use_contrast=cfg.get("use_contrast", False),
         freeze_base=bool(cfg.get("freeze_base", bool(cfg.get("m6anet_checkpoint")))),
         residual_init_zero=True,
     ).to(device)
@@ -48,8 +49,20 @@ def build_model(cfg: dict, checkpoint_path: str | Path, device: torch.device):
     return model, checkpoint
 
 
-def infer(model, dataset, device: torch.device, batch_size: int = 512):
-    loader = DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=0)
+def infer(
+    model,
+    dataset,
+    device: torch.device,
+    batch_size: int = 512,
+    num_workers: int = 0,
+):
+    loader = DataLoader(
+        dataset,
+        batch_size=batch_size,
+        shuffle=False,
+        num_workers=num_workers,
+        pin_memory=torch.cuda.is_available(),
+    )
     final_probs, base_probs, labels, n_reads = [], [], [], []
     with torch.no_grad():
         for batch in loader:
@@ -67,6 +80,51 @@ def infer(model, dataset, device: torch.device, batch_size: int = 512):
     return (
         np.concatenate(final_probs),
         np.concatenate(base_probs),
+        np.concatenate(labels),
+        np.concatenate(n_reads),
+    )
+
+
+def infer_many(
+    models,
+    dataset,
+    device: torch.device,
+    batch_size: int = 512,
+    num_workers: int = 4,
+):
+    """Run multiple models over one DataLoader pass and retain per-model views."""
+    for model in models:
+        model.eval()
+    loader = DataLoader(
+        dataset,
+        batch_size=batch_size,
+        shuffle=False,
+        num_workers=num_workers,
+        pin_memory=torch.cuda.is_available(),
+    )
+    final_probs = [[] for _ in models]
+    base_probs = [[] for _ in models]
+    labels, n_reads = [], []
+    with torch.no_grad():
+        for batch in loader:
+            x = batch["features"].to(device)
+            k = batch["kmer_ids"].to(device)
+            b, v, r, d = x.shape
+            flat_x = x.reshape(b * v, r, d)
+            flat_k = k.unsqueeze(1).expand(-1, v, -1).reshape(b * v, 3)
+            for index, model in enumerate(models):
+                out = model(flat_x, flat_k)
+                final_probs[index].append(
+                    out["site_probs"].reshape(b, v).cpu().numpy()
+                )
+                base_probs[index].append(
+                    out["base_site_probs"].reshape(b, v).cpu().numpy()
+                )
+            labels.append(batch["label"].numpy())
+            n_reads.append(batch["n_reads"].numpy())
+    return (
+        [np.concatenate(parts) for parts in final_probs],
+        [np.concatenate(parts) for parts in base_probs],
         np.concatenate(labels),
         np.concatenate(n_reads),
     )

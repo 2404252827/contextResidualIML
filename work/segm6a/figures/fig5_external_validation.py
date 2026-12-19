@@ -20,31 +20,41 @@ from visual_qa import audit_layout, print_report
 
 stats = json.loads((EXP / "final_analysis" / "paper_statistics.json").read_text(encoding="utf-8"))
 ext = json.loads((EXP / "external_validation" / "hepg2_gse121942_control_matched.json").read_text(encoding="utf-8"))
-pilot_z = json.loads((EXP / "hepg2_pilot" / "zeroshot_hct116.json").read_text(encoding="utf-8"))
-pilot_m = json.loads((EXP / "hepg2_pilot" / "matched_comparison.json").read_text(encoding="utf-8"))
+gen = json.loads((EXP / "hepg2_pilot" / "generalization_analysis.json").read_text(encoding="utf-8"))
 
 final_color = "#3C5488"
 m6_color = "#E64B35"
 
+def summarize_curves(y, p):
+    y = np.asarray(y, dtype=int)
+    p = np.asarray(p, dtype=float)
+    fpr, tpr, _ = roc_curve(y, p)
+    prec, rec, _ = precision_recall_curve(y, p)
+    return {
+        "y": y, "p": p, "fpr": fpr, "tpr": tpr,
+        "rec": rec[::-1], "prec": prec[::-1],
+        "auroc": float(roc_auc_score(y, p)), "ap": float(average_precision_score(y, p)),
+        "n": int(len(y)), "pos": int(y.sum()),
+    }
+
+
 def load_curves(path, final_key="final_ensemble_probs", m6_key="m6anet_probs"):
     z = np.load(path)
-    y = z["y_true"].astype(int)
-    out = {}
-    for name, key in [("final", final_key), ("m6anet", m6_key)]:
-        p = z[key].astype(float)
-        fpr, tpr, _ = roc_curve(y, p)
-        prec, rec, _ = precision_recall_curve(y, p)
-        out[name] = {
-            "y": y, "p": p, "fpr": fpr, "tpr": tpr,
-            "rec": rec[::-1], "prec": prec[::-1],
-            "auroc": float(roc_auc_score(y, p)), "ap": float(average_precision_score(y, p)),
-            "n": int(len(y)), "pos": int(y.sum()),
-        }
-    return out
+    return {
+        "final": summarize_curves(z["y_true"], z[final_key]),
+        "m6anet": summarize_curves(z["y_true"], z[m6_key]),
+    }
 
 full = load_curves(EXP / "external_validation" / "hepg2_gse121942_control_matched.npz")
-pz = load_curves(EXP / "hepg2_pilot" / "zeroshot_hct116.npz")
-pm = load_curves(EXP / "hepg2_pilot" / "matched_comparison.npz")
+gen_npz = np.load(EXP / "hepg2_pilot" / "generalization_analysis.npz")
+pz = {
+    "final": summarize_curves(gen_npz["zero_shot_y"], gen_npz["zero_shot_context"]),
+    "m6anet": summarize_curves(gen_npz["zero_shot_y"], gen_npz["zero_shot_m6anet"]),
+}
+pm = {
+    "final": summarize_curves(gen_npz["in_domain_y"], gen_npz["in_domain_context"]),
+    "m6anet": summarize_curves(gen_npz["in_domain_y"], gen_npz["in_domain_m6anet"]),
+}
 
 # summary values for bars
 def get_pair(d, final_key, m6_key):
@@ -67,10 +77,16 @@ settings = [
     {"label": "HCT116\ninternal", "roc": internal_roc, "pr": internal_pr},
     {"label": "HepG2 full\nzero-shot", "roc": get_pair(ext["summary"]["matched"], "final_ensemble_roc", "m6anet_roc"),
      "pr": get_pair(ext["summary"]["matched"], "final_ensemble_pr", "m6anet_pr")},
-    {"label": "HepG2 pilot\nzero-shot", "roc": get_pair(pilot_z["summary"]["matched"], "final_ensemble_roc", "m6anet_roc"),
-     "pr": get_pair(pilot_z["summary"]["matched"], "final_ensemble_pr", "m6anet_pr")},
-    {"label": "HepG2 pilot\nin-domain†", "roc": get_pair(pilot_m["summary"]["matched"], "final_ensemble_roc", "m6anet_roc"),
-     "pr": get_pair(pilot_m["summary"]["matched"], "final_ensemble_pr", "m6anet_pr")},
+    {"label": "HepG2 5-seed\nzero-shot",
+     "roc": (gen["zero_shot"]["context_residual"]["roc_auc"]["mean"], gen["zero_shot"]["context_residual"]["roc_auc"]["std"],
+             gen["zero_shot"]["m6anet"]["roc_auc"]["mean"], gen["zero_shot"]["m6anet"]["roc_auc"]["std"]),
+     "pr": (gen["zero_shot"]["context_residual"]["pr_auc"]["mean"], gen["zero_shot"]["context_residual"]["pr_auc"]["std"],
+            gen["zero_shot"]["m6anet"]["pr_auc"]["mean"], gen["zero_shot"]["m6anet"]["pr_auc"]["std"])},
+    {"label": "HepG2 5-seed\nin-domain",
+     "roc": (gen["in_domain"]["context_residual"]["roc_auc"]["mean"], gen["in_domain"]["context_residual"]["roc_auc"]["std"],
+             gen["in_domain"]["m6anet"]["roc_auc"]["mean"], gen["in_domain"]["m6anet"]["roc_auc"]["std"]),
+     "pr": (gen["in_domain"]["context_residual"]["pr_auc"]["mean"], gen["in_domain"]["context_residual"]["pr_auc"]["std"],
+            gen["in_domain"]["m6anet"]["pr_auc"]["mean"], gen["in_domain"]["m6anet"]["pr_auc"]["std"])},
 ]
 
 fig, spec = new_figure("double", height_mm=148, caption_words=220)
@@ -122,7 +138,7 @@ curves_b = [
 ]
 for c, color, ls, lw, zord in curves_b:
     ax_b.plot(c["fpr"], c["tpr"], color=color, ls=ls, lw=lw, zorder=zord)
-ax_b.text(0.02, 0.96, "HepG2 pilot\n618 sites; 103 positives", transform=ax_b.transAxes,
+ax_b.text(0.02, 0.96, "HepG2 5-seed pilot\n618 sites; 103 positives", transform=ax_b.transAxes,
           fontsize=6.0, color="#666666", ha="left", va="top")
 
 # panels c/d: AUROC and AP across settings

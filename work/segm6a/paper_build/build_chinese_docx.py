@@ -1,9 +1,14 @@
 from pathlib import Path
+import argparse
 import sys
+parser = argparse.ArgumentParser()
+parser.add_argument("--output-name", default="论文初稿_中文.docx")
+args = parser.parse_args()
+
 sys.path.insert(0, str(Path(r"D:\Program_projects\m6Anet\work\segm6a\paper_build")))
 from build_docx_common import ARTICLE_DIR, parse_bib, build_document
 
-entries = parse_bib(ARTICLE_DIR / "references.bib")
+entries = parse_bib(ARTICLE_DIR.parent / "参考文献" / "references.bib")
 blocks = []
 blocks += [
     ("title", "ContextResidualMIL：一种用于纳米孔直接 RNA m6A 检测的上下文感知残差多示例学习框架", "初稿（作者与单位待补充）"),
@@ -83,7 +88,7 @@ blocks += [
     ("h2", "4.1 数据与预处理"),
     ("p", """主要训练和评估数据来自 SG-NEx HCT116 direct RNA 测序衍生的 HCT116 full labelled m6Anet 数据集 {c:hendra2022detection,chen2025systematic}。我们保留至少 20 条 read 的位点，并使用数据提供的 train/validation/test 划分：训练集 84,259 个位点（3,887 个阳性），验证集 21,433 个位点（969 个阳性），测试集 17,559 个位点（734 个阳性）。每个位点由最多 20 条 read 表示，并使用 9 维归一化 m6Anet 特征（3 个位置 × 均值、标准差和 dwell time），采用 m6Anet 的 normalization factors 进行归一化。"""),
     ("p", """外部评估使用 SG-NEx HepG2 direct RNA replicate 6 run 1 数据，并用 m6Anet 进行预处理 {c:chen2025systematic}。外部标签来自 m6A-Atlas 人类基础位点表 {c:tang2021m6aatlas,liang2024m6aatlas2}。我们将 hg19 坐标 liftOver 到 hg38，并使用 hg38 GTF 映射到转录本坐标；主要标签来源为 GSE121942 Control，这是一个 HepG2 miCLIP 实验 {c:huang2019histone}。在 n_reads ≥ 20 的条件下，共得到 686 个阳性 transcript-site 对。对于每个阳性位点，我们按中心 5-mer 和 read 数区间匹配 5 个阴性位点，得到包含 4,116 个位点的匹配外部评估集（686 个阳性、3,430 个阴性）。"""),
-    ("p", """为了检验在有 HepG2 标签时模型是否能够学习，我们构建了一个转录本水平严格不相交的小规模域内 pilot。该 pilot 包含 2,880 个训练位点（480 个阳性）、618 个验证位点（103 个阳性）和 618 个测试位点（103 个阳性），每个阳性位点对应一个阳性与五个匹配阴性。ContextResidualMIL 和 m6Anet 都在该 pilot 上训练十个 epoch，并在同一测试集上评估。由于该 pilot 只使用一个训练 seed 且仅有 103 个测试阳性，我们将其视为探索性学习信号，而不是确定的泛化结论。"""),
+    ("p", """为了检验在有 HepG2 标签时模型是否能够从目标域学习，我们构建了一个转录本水平严格不相交的域内 pilot，并扩展为五个训练 seed（42–46）。该 pilot 包含 2,880 个训练位点（480 个阳性）、618 个验证位点（103 个阳性）和 618 个测试位点（103 个阳性），每个阳性位点对应五个匹配阴性。ContextResidualMIL 和 m6Anet 均在 seed 42–46 上分别训练十个 epoch，每个模型在五个独立 20-read view 上推理，并在三个评估 view seed（42、123 和 2024）上汇总 5-model × 5-view ensemble。由于测试集只有 103 个阳性，且 HepG2 同时改变了细胞系、测序 run 和标签 assay，我们将结果解释为系统但仍受样本量限制的泛化分析。"""),
     ("h2", "4.2 Baselines 与评估协议"),
     ("p", """我们将 ContextResidualMIL 与三个 baseline 比较。第一个是官方 m6Anet 实现（版本 1.1.1），使用 50 epoch 复现结果中的 avg_loss checkpoint {c:hendra2022detection}。第二和第三个是在相同 9 维 read 特征上训练的固定窗口 MIL baseline：一个隐藏层为 64 和 32 的多层感知机，以及一个包含两层卷积、平均池化和最大池化、线性 head 的一维 CNN。两个 baseline 都使用 noisy-OR 聚合 read 概率，并以与 ContextResidualMIL 相同的五个 seed、数据划分和评估 view 训练五个 epoch。它们用于将上下文感知建模的收益与更大或不同 read encoder 的收益区分开。"""),
     ("p", """对于五 seed 方法，我们训练 seed 42–46。每个 checkpoint 使用五个独立随机 20-read view 评估；ensemble 概率是五个 checkpoint × 五个 view 的平均。对于单模型指标，我们报告五个训练 seed 的均值 ± 标准差；对于 ensemble 指标，我们报告三个评估 view seed（42、123 和 2024）的均值 ± 标准差。m6Anet 参考模型只有一个模型和五个 view，并使用相同的三个 view seed 评估。阈值指标（precision、recall、F1、MCC）使用验证集选择的阈值。我们的主要终点是五模型五 view 的 ensemble PR AUC；同时报告单模型指标以展示训练 seed 的波动。我们报告 AUROC、average precision（PR AUC）、precision、recall、F1 和 MCC。对于主比较，我们使用 seed-42 ensemble 预测，在测试位点上进行 1,000 次配对 bootstrap 重采样，报告均值差、95% 百分位置信区间以及差值为正的重采样比例。"""),
@@ -111,21 +116,21 @@ blocks += [
     ("p", """由于不同位点的测序深度差异很大，我们按可用 read 数将测试集分为 20–49、50–99、100–199 和 200+ 四层。附表A3和图4显示，ContextResidualMIL 在每个 strain 中的 PR AUC 都高于 m6Anet（分别为 0.5594 vs 0.5163、0.5211 vs 0.4589、0.5553 vs 0.5019、0.5681 vs 0.5024），且在每个层中的 ROC AUC 也更高。因此，这些增益并不依赖于单一 coverage 区间；从仅有 20–49 条 read 的低覆盖位点到 200+ 条 read 的高覆盖位点都能观察到改进。"""),
     ("p", """我们还在 seed-42 ensemble 预测上使用 10 个等宽分箱评估概率校准。所有方法都存在过度自信，但 ContextResidualMIL 的 Brier score 和 ECE 最低（Brier 0.0717，ECE 0.1450），m6Anet 为 0.0813 / 0.1666，固定窗口 MLP 为 0.1292 / 0.2728，固定窗口 CNN 为 0.1310 / 0.2879。图4c 的 reliability diagram 显示两个模型在概率范围内都明显过度自信；ContextResidualMIL 相比 m6Anet 改善了整体 Brier score 和 ECE，但改善并非在所有分箱中都一致。校准结果应被解释为相对改善，而不是完美概率校准的证据。"""),
     ("figure", "Figure_4_coverage_calibration.png", "图4 Coverage 分层性能与校准。a，ROC AUC；b，PR AUC，比较 ContextResidualMIL 和 m6Anet 在不同 read coverage 层（20–49、50–99、100–199 和 200+ reads；分别包含 7,783、5,375、2,481 和 1,920 个位点）上的表现。点为 seed-42 ensemble，右侧数字为差值（ContextResidualMIL − m6Anet）；横轴已放大到图中所示范围。c，四种方法的 reliability diagram（10 个概率分箱）；虚线对角线表示完美校准。d，各方法 seed-42 ensemble 的 Brier score 和 expected calibration error（ECE）。"),
-    ("h2", "4.6 HepG2 外部验证"),
+    ("h2", "4.6 HepG2 系统泛化分析"),
     ("p", """为检验模型在 HCT116 训练分布之外的行为，我们在 HepG2 外部匹配集和 HepG2 pilot 测试集上评估了 HCT116 训练的模型（图5、附表A4）。在完整的 HepG2 外部匹配集（4,116 个位点；686 个阳性）上，两个模型都接近随机水平：ContextResidualMIL 的 ROC AUC 为 0.5374 ± 0.0012，PR AUC 为 0.1808 ± 0.0009；m6Anet 为 0.5310 ± 0.0021 和 0.1807 ± 0.0007。配对 bootstrap 的 PR AUC 差值基本为零（95% CI −0.0050 至 +0.0064），ROC AUC 的小幅差值（+0.0064）也没有伴随 PR AUC 提升。在正样本 prevalence 为 16.7%、PR AUC 接近 prevalence baseline 的情况下，这些结果表明 HCT116 训练的模型无法在 HepG2 上提供可靠的零样本预测。"""),
-    ("p", """Pilot 实验进一步说明，这一失败并不单纯是模型无法从 HepG2 数据中学习。在同一 pilot 测试集（618 个位点；103 个阳性）上，HCT116 训练的零样本模型：ContextResidualMIL 的 ROC AUC 为 0.5540 ± 0.0091，PR AUC 为 0.1887 ± 0.0052；m6Anet 为 0.5324 ± 0.0007 和 0.1799 ± 0.0009。经过十个 epoch 的域内训练后，ContextResidualMIL 提升到 ROC AUC 0.6557 ± 0.0032、PR AUC 0.2615 ± 0.0053；m6Anet 提升到 0.5561 ± 0.0029 和 0.2164 ± 0.0010。域内 ContextResidualMIL 相对 m6Anet 的增益为 ROC AUC +0.0996、PR AUC +0.0450，但 PR AUC 的 bootstrap 95% CI 跨过零（[−0.0104, +0.1228]），且 pilot 仅使用一个训练 seed 和 103 个阳性测试位点。因此，我们将该 pilot 解释为可学习性的探索性正向信号，而不是稳健跨细胞系泛化的证据。"""),
-    ("figure", "Figure_5_external_validation.png", "图5 HepG2 外部验证。a，仅在 HCT116 上训练的 ContextResidualMIL 和 m6Anet 在 HepG2 外部匹配集（4,116 个位点；686 个阳性）上的 ROC 曲线；插图给出 AUROC 和 average precision。b，HepG2 pilot 测试集（618 个位点；103 个阳性）上零样本和域内模型的 ROC 曲线；颜色表示方法，线型表示零样本（虚线）或域内（实线）。c，ROC AUC；d，PR AUC，覆盖 HCT116 内部测试集、HepG2 外部匹配集、HepG2 pilot 零样本评估和 HepG2 pilot 域内评估。柱状图为三个评估 view seed 的均值 ± 标准差；HepG2 域内 pilot 只使用一个训练 seed，因此其误差棒仅反映评估 view 采样。"),
+    ("p", """为区分零样本域偏移与模型在新数据上的可学习性，我们在 HepG2 五 seed 域内 pilot 上重新训练并评估两个模型。在同一测试集（618 个位点；103 个阳性）上，HCT116 训练的零样本模型仍接近随机：ContextResidualMIL 的 ROC AUC 为 0.5540 ± 0.0091、PR AUC 为 0.1887 ± 0.0052，m6Anet 为 0.5324 ± 0.0007 和 0.1799 ± 0.0009。域内训练后，ContextResidualMIL 提升到 ROC AUC 0.6750 ± 0.0014、PR AUC 0.2910 ± 0.0062，F1 为 0.3737 ± 0.0060，MCC 为 0.2158 ± 0.0109；m6Anet 为 ROC AUC 0.5628 ± 0.0046、PR AUC 0.1967 ± 0.0049，F1 为 0.2964 ± 0.0030，MCC 为 0.0724 ± 0.0107。域内 ContextResidualMIL 相对 m6Anet 的 ensemble 增益为 ROC AUC +0.1122、PR AUC +0.0943；配对 bootstrap（首个 view seed，1,000 次）的 ΔPR 为 +0.1021（95% CI +0.0334 至 +0.1719），ΔROC 为 +0.1193（95% CI +0.0616 至 +0.1813）。ContextResidualMIL 的域内增益（相对自身零样本 ΔROC +0.1210、ΔPR +0.1023）也大于 m6Anet（+0.0304、+0.0168），并在四个 coverage 分层中均优于 m6Anet。m6Anet 的五个 seed 中有两个在固定预算内出现优化不稳定；即使仅保留验证集上收敛的三个 seed，其集成 ROC/PR 仍为 0.5552 / 0.1887，说明上述差异不能简单归因于基线训练失败。上述结果将 HepG2 从单一负结果转化为系统泛化分析：零样本失败主要反映细胞系、测序 run 与标签 assay 的组合域偏移；在目标域内，ContextResidualMIL 从有限 HepG2 数据中学习得更充分，但 618 个测试位点和 103 个阳性仍限制了结论的广度。"""),
+    ("figure", "Figure_5_external_validation.png", "图5 HepG2 系统泛化分析。a，仅在 HCT116 上训练的 ContextResidualMIL 和 m6Anet 在 HepG2 外部匹配集（4,116 个位点；686 个阳性）上的 ROC 曲线；插图给出 AUROC 和 average precision。b，HepG2 五 seed pilot 测试集（618 个位点；103 个阳性）上零样本与域内 5-model × 5-view ensemble 的 ROC 曲线；颜色表示方法，线型表示零样本（虚线）或域内（实线）。c，ROC AUC；d，PR AUC，覆盖 HCT116 内部测试集、HepG2 外部匹配集、HepG2 pilot 零样本评估和 HepG2 pilot 五 seed 域内评估。柱状图为三个评估 view seed 的均值 ± 标准差；域内结果使用五个训练 seed × 五个 20-read view。"),
     ("h2", "4.7 证据总结"),
-    ("p", """总体而言，分布内结果显示出稳定的收益：ContextResidualMIL 的 ROC AUC 和 PR AUC 均优于 m6Anet、固定窗口 MLP 和 CNN MIL baseline，且该改进在单因素消融、coverage 分层和配对 bootstrap 分析中均保持（表2、表3，图2至图4）。与此同时，HepG2 外部评估表明，这种分布内优势不会自动迁移到跨细胞系和跨标签 assay 的场景。我们将这种组合视为本文的核心实证信息：上下文感知残差建模是在训练分布上对 m6Anet 的有益精化，但稳健的外部泛化仍需要额外数据、适应方法或验证。"""),
+    ("p", """总体而言，分布内结果显示出稳定的收益：ContextResidualMIL 的 ROC AUC 和 PR AUC 均优于 m6Anet、固定窗口 MLP 和 CNN MIL baseline，且该改进在单因素消融、coverage 分层和配对 bootstrap 分析中均保持（表2、表3，图2至图4）。与此同时，HepG2 系统泛化分析表明，这种分布内优势不会自动迁移到零样本场景；但在目标域内经过五 seed 训练后，ContextResidualMIL 的增益明显大于 m6Anet。我们将这种组合视为本文的核心实证信息：上下文感知残差建模是在训练分布上对 m6Anet 的有益精化，但稳健的外部泛化仍需要额外数据、适应方法或验证。"""),
 ]
 blocks += [
     ("h1", "5 讨论与局限性"),
     ("p", """本文的主要发现是，site bag 内的 read-read 上下文包含独立 read 打分无法捕捉的信息。ContextResidualMIL 通过基础分支保留 m6Anet 的 read 级证据，而 segmentation、Transformer 和 attention 层使模型能够重新加权 read 并修正 site logit。单因素消融支持这一解释：移除 segmentation 或 read-context Transformer 导致最大的 ensemble PR AUC 下降，而移除 consistency 项导致较小但稳定的下降。Coverage 分层结果显示，改进并不局限于 read 深度异常高的位点；校准分析显示，最终模型相对 m6Anet 改善了整体 Brier score 和 ECE，但仍然存在过度自信。这些发现与以下更广泛的认识一致：当 bag 级标签含噪且异质时，多示例模型可以从实例交互建模中获益 {c:carbonneau2018multiple,ilse2018attention}。"""),
     ("p", """同时，效应量在绝对值上较为温和：相对 m6Anet 的 ensemble ROC AUC 增益为 0.0181，PR AUC 增益为 0.0473。m6Anet 本身已经是强 baseline，因此本文的结果应被理解为：上下文感知残差建模提供了稳定但增量的改进，而不是取代 m6Anet 式 read 证据。校准分析也表明所有方法仍然过度自信，因此 Brier score 和 ECE 的改善是相对的，而不是绝对的 {c:guo2017calibration}。前瞻性实验验证、更大规模的外部队列和校准感知的训练目标都是自然的下一步。"""),
-    ("p", """外部评估揭示了更根本的局限。HepG2 上的零样本性能接近随机，而 pilot 的改善虽然令人鼓舞，但仅基于一个训练 seed 和 103 个阳性测试位点。HepG2 评估还同时改变了多个因素：细胞系、测序 run 和标签 assay（miCLIP 衍生位点与训练所用 HCT116 标签不同）。因此，它衡量的是对组合域偏移的鲁棒性，而不是纯粹的跨化学体系效应 {c:zhou2022domain}。公共数据可用性是另一个限制：在我们的数据调查中，没有找到可直接兼容的 processed read-level m6Anet 特征数据来支持 RNA004、m6ACE-seq 或 miCLIP 的受控跨化学体系比较。近期基准和零样本研究也表明，跨化学体系和跨上下文评估仍是开放挑战 {c:song2025multimodal,zou2025comparative,luo2026systematic,cruciani2026newera}。"""),
-    ("p", """我们总结四个局限性。第一，所有主要训练和测试结果都来自单一细胞系和单一数据划分；虽然五 seed 和 bootstrap 分析量化了训练与采样波动，但不能替代多队列验证。第二，模型作用于处理后的 9 维 m6Anet 风格特征，而不是原始电流信号或 eventalign 比对；原始信号模型可能捕捉到特征提取阶段丢失的信息。第三，训练信号是 site 级的，noisy-OR 池化假设只要至少一条 read 被修饰则该位点被修饰；标签噪声、可变剪接异构体或异质 read 群体可能违反这一假设。第四，外部 pilot 规模很小且为探索性，我们也没有在大型匹配 processed 数据上进行受控跨化学体系实验。解决这些局限需要更大的多细胞系数据集、原始信号表示以及域适应或零样本策略 {c:song2025multimodal,zhou2022domain}。"""),
+    ("p", """外部评估揭示了更根本的局限。HepG2 上的零样本性能接近随机；五 seed 域内分析虽然显示 ContextResidualMIL 能更好地适应目标域，但测试集只有 618 个位点和 103 个阳性。HepG2 评估还同时改变了多个因素：细胞系、测序 run 和标签 assay（miCLIP 衍生位点与训练所用 HCT116 标签不同）。因此，它衡量的是对组合域偏移的鲁棒性，而不是纯粹的跨化学体系效应 {c:zhou2022domain}。公共数据可用性是另一个限制：在我们的数据调查中，没有找到可直接兼容的 processed read-level m6Anet 特征数据来支持 RNA004、m6ACE-seq 或 miCLIP 的受控跨化学体系比较。近期基准和零样本研究也表明，跨化学体系和跨上下文评估仍是开放挑战 {c:song2025multimodal,zou2025comparative,luo2026systematic,cruciani2026newera}。"""),
+    ("p", """我们总结四个局限性。第一，所有主要训练和测试结果都来自单一细胞系和单一数据划分；虽然五 seed 和 bootstrap 分析量化了训练与采样波动，但不能替代多队列验证。第二，模型作用于处理后的 9 维 m6Anet 风格特征，而不是原始电流信号或 eventalign 比对；原始信号模型可能捕捉到特征提取阶段丢失的信息。第三，训练信号是 site 级的，noisy-OR 池化假设只要至少一条 read 被修饰则该位点被修饰；标签噪声、可变剪接异构体或异质 read 群体可能违反这一假设。第四，HepG2 域内分析虽然已扩展到五个训练 seed，但测试集仍只有 618 个位点和 103 个阳性，且同时改变细胞系与标签 assay；我们也没有在大型匹配 processed 数据上进行受控跨化学体系实验。解决这些局限需要更大的多细胞系数据集、原始信号表示以及域适应或零样本策略 {c:song2025multimodal,zhou2022domain}。"""),
     ("h1", "6 结论"),
-    ("p", """本文提出了 ContextResidualMIL，一种用于纳米孔直接 RNA m6A 检测的 m6Anet 上下文感知残差扩展。该模型保留 m6Anet 兼容的 read 分支和 noisy-OR 锚点，并加入 motif 感知 soft segmentation、read-context Transformer、带门控的 attention pooling 与多统计量摘要、consistency 正则以及 residual calibration head。在 HCT116 测试集上，ContextResidualMIL 相对 m6Anet 将 ensemble ROC AUC 从 0.9198 提升到 0.9379，将 ensemble PR AUC 从 0.4833 提升到 0.5306，配对 bootstrap 置信区间均不包含零，并且优于固定窗口 MLP 和 CNN MIL baseline。单因素消融将主要增益归因于 segmentation 和 read-context 建模，coverage 与校准分析显示在 read 深度分层中均有稳定改善。相比之下，HepG2 零样本评估接近随机水平，而小规模域内 pilot 使两个模型均有提升。这些结果将 ContextResidualMIL 定位为一种校准更优、上下文感知的 m6Anet 精化方法，并将跨细胞系和跨 assay 泛化确定为下一代纳米孔 m6A 检测器的关键挑战。"""),
+    ("p", """本文提出了 ContextResidualMIL，一种用于纳米孔直接 RNA m6A 检测的 m6Anet 上下文感知残差扩展。该模型保留 m6Anet 兼容的 read 分支和 noisy-OR 锚点，并加入 motif 感知 soft segmentation、read-context Transformer、带门控的 attention pooling 与多统计量摘要、consistency 正则以及 residual calibration head。在 HCT116 测试集上，ContextResidualMIL 相对 m6Anet 将 ensemble ROC AUC 从 0.9198 提升到 0.9379，将 ensemble PR AUC 从 0.4833 提升到 0.5306，配对 bootstrap 置信区间均不包含零，并且优于固定窗口 MLP 和 CNN MIL baseline。单因素消融将主要增益归因于 segmentation 和 read-context 建模，coverage 与校准分析显示在 read 深度分层中均有稳定改善。相比之下，HepG2 零样本评估接近随机水平；五 seed 域内分析显示 ContextResidualMIL 的目标域学习增益明显大于 m6Anet，但同时改变细胞系与标签 assay 的小规模外部设定仍是主要局限。这些结果将 ContextResidualMIL 定位为一种校准更优、上下文感知的 m6Anet 精化方法，并将跨细胞系和跨 assay 泛化确定为下一代纳米孔 m6A 检测器的关键挑战。"""),
     ("h1", "数据与代码可用性"),
     ("p", """HCT116 labelled 数据和 m6Anet 模型可从 m6Anet 项目和 SG-NEx 获取 {c:hendra2022detection,chen2025systematic}。HepG2 processed 数据来自 SG-NEx，外部标签来自 m6A-Atlas 和 GSE121942 {c:tang2021m6aatlas,liang2024m6aatlas2,huang2019histone}。分析代码、绘图脚本、源数据表和评估输出随本文提供。"""),
     ("h1", "致谢"),
@@ -136,7 +141,7 @@ blocks += [
     ("p", """阈值选择：对于每个方法和每个 checkpoint 配置，我们在验证集上于 0.05 到 0.95 的 91 个阈值网格中最大化 F1 来选择分类阈值，然后将该阈值不作修改地用于测试集。主表和附表A2中的 precision、recall、F1 和 MCC 均使用这一流程。"""),
     ("p", """配对 bootstrap：对于配对比较，我们使用两个方法各自的 seed-42 ensemble 概率。我们在测试位点上有放回地抽取 1,000 次 bootstrap 样本，在每个样本上计算指标差值，并报告均值差、作为 95% 置信区间的第 2.5 和第 97.5 百分位数，以及差值为正的重采样比例。ContextResidualMIL 与 m6Anet 的比较以及每个消融与完整模型的比较均使用同一流程。"""),
     ("p", """Coverage 与校准：coverage 分层按每个位点可用 read 数定义，分为 20–49、50–99、100–199 和 200+ 四层；coverage 指标由 seed-42 ensemble 概率计算。校准在相同预测上使用 10 个等宽概率分箱评估。对于第 b 个分箱（包含 n_b 个位点、平均预测概率 p̄_b、观测阳性比例 f_b），expected calibration error 为 ECE = Σ_{b=1}^{10} (n_b / N) |p̄_b − f_b|，Brier score 为预测概率与标签之间的均方误差。图4中的校准曲线和 Brier/ECE 数值描述的是 seed-42 ensemble 点估计，而不是多个训练 seed 的平均。"""),
-    ("p", """外部队列与 pilot：对于 HepG2 外部验证，m6A-Atlas 人类基础位点从 hg19 liftOver 到 hg38，并使用 hg38 GTF 映射到转录本坐标。GSE121942 Control（HepG2 miCLIP）作为主要阳性标签来源 {c:huang2019histone}。每个阳性位点按中心 5-mer 和 read 数区间匹配 5 个阴性位点，得到 4,116 个匹配位点（686 个阳性、3,430 个阴性）。Pilot 使用转录本水平严格不相交的 train/validation/test 划分，包含 2,880 个训练位点、618 个验证位点和 618 个测试位点（分别有 480、103 和 103 个阳性）。ContextResidualMIL 和 m6Anet 均在 pilot 上训练十个 epoch；ContextResidualMIL 使用最终配置，m6Anet 使用官方 prod_pooling.toml 配置和 ImbalanceOverSampler。Pilot 仅使用一个训练 seed 和 103 个测试阳性，因此是探索性的。"""),
+    ("p", """外部队列与 pilot：对于 HepG2 外部验证，m6A-Atlas 人类基础位点从 hg19 liftOver 到 hg38，并使用 hg38 GTF 映射到转录本坐标。GSE121942 Control（HepG2 miCLIP）作为主要阳性标签来源 {c:huang2019histone}。每个阳性位点按中心 5-mer 和 read 数区间匹配 5 个阴性位点，得到 4,116 个匹配位点（686 个阳性、3,430 个阴性）。Pilot 使用转录本水平严格不相交的 train/validation/test 划分，包含 2,880 个训练位点、618 个验证位点和 618 个测试位点（分别有 480、103 和 103 个阳性）。ContextResidualMIL 和 m6Anet 均使用 seed 42–46 分别训练十个 epoch；ContextResidualMIL 使用最终配置，m6Anet 使用与官方实现等价的 cached m6Anet 训练流程和 ImbalanceOverSampler。五个 seed × 五个 20-read view 的 ensemble 在三个评估 view seed 上汇总。测试集仍只有 103 个阳性，且 HepG2 同时改变细胞系与标签 assay，因此解释保持谨慎。"""),
     ("p", """m6Anet 参考：官方 m6Anet 1.1.1 复现训练 50 个 epoch，并使用 avg_loss checkpoint。在原始单模型评估协议下，其 ROC AUC 为 0.9067，PR AUC 为 0.4701。在本文所有方法共用的 5-view、3-view-seed 协议下，同一 checkpoint 的 ROC AUC 为 0.9198 ± 0.0007，PR AUC 为 0.4833 ± 0.0040（表2）。主比较使用后者。"""),
     ("h2", "附录B 补充表格"),
     ("table", "表A1 五 seed 方法的训练和评估设置。三种方法使用相同的 HCT116 train/validation/test 划分、每个位点 20 条 read 以及 seed 42–46。m6Anet 参考使用官方 1.1.1 的 50 epoch avg_loss checkpoint，并在共同协议下评估。", ["方法", "优化器", "学习率", "Weight decay", "Batch size", "Epochs", "Seeds"], [
@@ -157,15 +162,15 @@ blocks += [
         ["100–199", "2,481", "146", "0.9297", "0.5553", "0.9076", "0.5019"],
         ["200+", "1,920", "67", "0.9023", "0.5681", "0.8852", "0.5024"],
     ], 8.5, [2.0, 2.2, 2.0, 2.8, 2.8, 2.8, 2.8]),
-    ("table", "表A4 内部与外部评估设置汇总。数值为三个评估 view seed（42、123 和 2024）的均值 ± 标准差；HepG2 域内 pilot 只使用一个训练 seed。", ["设置", "Final ROC ↑", "Final PR ↑", "m6Anet ROC ↑", "m6Anet PR ↑"], [
+    ("table", "表A4 内部与外部评估设置汇总。数值为三个评估 view seed（42、123 和 2024）的均值 ± 标准差；HepG2 域内结果为五个训练 seed × 五个 20-read view 的集成。", ["设置", "Final ROC ↑", "Final PR ↑", "m6Anet ROC ↑", "m6Anet PR ↑"], [
         ["HCT116 内部", "0.9379 ± 0.0008", "0.5306 ± 0.0022", "0.9198 ± 0.0007", "0.4833 ± 0.0040"],
         ["HepG2 外部全量，零样本", "0.5374 ± 0.0012", "0.1808 ± 0.0009", "0.5310 ± 0.0021", "0.1807 ± 0.0007"],
-        ["HepG2 pilot，零样本", "0.5540 ± 0.0091", "0.1887 ± 0.0052", "0.5324 ± 0.0007", "0.1799 ± 0.0009"],
-        ["HepG2 pilot，域内", "0.6557 ± 0.0032", "0.2615 ± 0.0053", "0.5561 ± 0.0029", "0.2164 ± 0.0010"],
+        ["HepG2 5-seed pilot，零样本", "0.5540 ± 0.0091", "0.1887 ± 0.0052", "0.5324 ± 0.0007", "0.1799 ± 0.0009"],
+        ["HepG2 5-seed pilot，域内", "0.6750 ± 0.0014", "0.2910 ± 0.0062", "0.5628 ± 0.0046", "0.1967 ± 0.0049"],
     ], 8.5, [4.2, 3.1, 3.1, 3.1, 3.1]),
 ]
 
-out_path = ARTICLE_DIR / "论文初稿_中文.docx"
+out_path = ARTICLE_DIR / args.output_name
 cite_map, all_order = build_document(blocks, out_path, entries, lang="zh")
 print("wrote", out_path)
 print("cited keys", len(cite_map), "all refs", len(all_order))

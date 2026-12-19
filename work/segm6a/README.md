@@ -29,8 +29,32 @@ ContextResidualMIL 是在 m6Anet read-level MIL 框架上的扩展，而不是�
 - `run_baselines_cached_5seed.ps1`：MLP/CNN 5-seed cached baseline 一键脚本
 - `run_v1_multiseed.ps1`：早期多 seed 运行脚本
 - `run_baselines.ps1`：早期单 seed/strided baseline 运行脚本（历史对照）
+- `train_m6anet_cached.py`：使用项目缓存复现与官方实现等价的 m6Anet 训练（用于 HepG2 5-seed 域内基线）
+- `evaluate_hepg2_generalization.py`：HepG2 零样本与域内 5-seed 系统泛化评估
+- `run_hepg2_multiseed.ps1`：HepG2 ContextResidualMIL/m6Anet 5-seed 训练与评估一键脚本
+- `analysis/summarize_extension_search.py`：汇总位置对比、增强和更多 read 的性能补强结果
 
 模型输入为每个 site 的 20 条 read、3 位置 × 3 统计量归一化特征，经过 m6Anet-compatible read branch、soft segmentation、read-context Transformer、multi-pooling 和残差修正后输出 site-level 概率。
+
+## 性能补强探索（位置对比 / 增强 / 更多 read）
+
+配置：`configs/exp_contrast.yaml`、`exp_aug_only.yaml`、`exp_contrast_aug.yaml`、`exp_contrast_r40.yaml`
+
+结果：`experiments/extension_search/extension_summary.md`
+
+位置对比特征为每条 read 增加 center−left、center−right、left−right 共 9 维差异，并将其 bag mean/std 加入 site MLP。Seed-42 单模型对照显示：原 final 0.92754 ROC / 0.51716 PR；位置对比提升到 0.93173 / 0.52374；仅增强为 0.92994 / 0.52000；位置对比 + 增强为 0.93105 / 0.52120；位置对比 + 40-read 训练为 ROC 0.93468 / PR 0.51523。增强没有叠加收益，40-read 的 ROC 提升没有转化为 PR 提升。
+
+五 seed 位置对比候选（seeds 42–46）：
+
+| 指标 | 单模型均值 | 5-model × 5-view ensemble |
+|---|---:|---:|
+| ROC AUC | 0.93224 ± 0.00110 | **0.93902 ± 0.00104** |
+| PR AUC | 0.52037 ± 0.00856 | **0.53694 ± 0.00224** |
+| Accuracy | 0.96258 ± 0.00252 | **0.96399 ± 0.00125** |
+| F1 | 0.54611 ± 0.00622 | **0.55322 ± 0.00889** |
+| MCC | 0.52810 ± 0.00578 | **0.53554 ± 0.00741** |
+
+相对 m6Anet（ROC 0.91979 / PR 0.48329），paired bootstrap 为 ΔPR +0.05475（95% CI +0.03818 至 +0.07188），ΔROC +0.01868（95% CI +0.01317 至 +0.02434）。该候选尚未覆盖 `context_residual_final.yaml`，以保持现有论文消融矩阵的配置一致性。
 
 ## 最终论文级消融
 
@@ -108,7 +132,7 @@ Coverage-stratified 与校准结果见 `experiments/final_analysis/paper_statist
 
 该分支当前不是主线，完整实验尚未收尾。
 
-## HepG2 外部验证（零样本跨细胞系）
+## HepG2 外部验证与 5-seed 系统泛化
 
 HCT116 replicate 4 run 3 已删除，因为它只是同一细胞系、同一 chemistry 的独立 run，不能作为第二数据集/第二 chemistry 验证。最终选择 SG-NEx HepG2 replicate 6 run 1 作为外部数据，并使用 m6A-Atlas GSE121942 Control（HepG2 miCLIP）作为正交外部标签。
 
@@ -138,7 +162,18 @@ HCT116 replicate 4 run 3 已删除，因为它只是同一细胞系、同一 che
 
 后续外部数据排查：xPore HEK293T 最小 tar 只包含 gene-level xPore `data.json`（每个 read 仅 event mean）和索引文件，没有 `eventalign.txt`，无法转换成 m6Anet 9 维特征，相关文件已删除。RNA004 目前只有较大的 raw Fast5 或需要预处理的 curlcake 数据，暂无可直接使用的 processed m6Anet 特征。
 
-HepG2 域内训练 pilot（1 seed，transcript-level split，10 epochs）：ContextResidualMIL Test ROC 0.6557 / PR 0.2615，m6Anet 0.5561 / 0.2164；同一 Test 上 HCT116 零样本为 0.5540 / 0.1887（m6Anet 0.5324 / 0.1799）。说明域内训练能明显改善，但 pilot 只有 103 个 test positives，且 m6Anet 训练尚未收敛，需 3–5 seeds 才能作为正式结论。
+### HepG2 5-seed 域内系统泛化分析
+
+使用 `run_hepg2_multiseed.ps1` 完成 ContextResidualMIL 与 m6Anet 的 seeds 42–46 训练和统一评估。m6Anet 由 `train_m6anet_cached.py` 在项目 cache 上训练，模型结构和前向输出与官方 m6Anet 等价（相同权重下最大绝对差 0.0）。每个 checkpoint 使用 5 个独立 20-read view；5-model × 5-view ensemble 在 view seeds 42、123、2024 上汇总。
+
+| 设置 | 模型 | ROC AUC | PR AUC | F1 | MCC |
+|---|---|---:|---:|---:|---:|
+| HCT116 → HepG2 零样本 | ContextResidualMIL | 0.5540 ± 0.0091 | 0.1887 ± 0.0052 | — | — |
+| HCT116 → HepG2 零样本 | m6Anet | 0.5324 ± 0.0007 | 0.1799 ± 0.0009 | — | — |
+| HepG2 域内 5-seed | ContextResidualMIL | **0.6750 ± 0.0014** | **0.2910 ± 0.0062** | **0.3737 ± 0.0060** | **0.2158 ± 0.0109** |
+| HepG2 域内 5-seed | m6Anet | 0.5628 ± 0.0046 | 0.1967 ± 0.0049 | 0.2964 ± 0.0030 | 0.0724 ± 0.0107 |
+
+域内 ContextResidualMIL 相对 m6Anet 的 ensemble 增益为 ROC +0.1122、PR +0.0943；paired bootstrap ΔPR +0.1021（95% CI +0.0334 至 +0.1719），ΔROC +0.1193（95% CI +0.0616 至 +0.1813）。in-domain minus zero-shot 的增益 ContextResidualMIL 为 ΔROC +0.1210 / ΔPR +0.1023，m6Anet 为 +0.0304 / +0.0168。m6Anet 五个 seed 中有两个优化不稳定；仅保留验证集收敛的 3 个 seed 时其 ROC/PR 为 0.5552 / 0.1887，因此不能把差距简单归因于基线失败。结果文件：`experiments/hepg2_pilot/generalization_analysis.md/.json/.npz`、`m6anet_converged_sensitivity.json`。限制是 pilot Test 仅有 618 sites / 103 positives，且同时改变细胞系、测序 run 和标签 assay。
 
 ## 目录结构
 

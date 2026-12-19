@@ -11,7 +11,7 @@ from evaluate_context_model import (
     build_model,
     coverage_strata,
     ensemble_metrics,
-    infer,
+    infer_many,
     load_yaml,
     paired_bootstrap,
 )
@@ -54,19 +54,14 @@ def main():
             n_views=args.n_views, sample_mode="random", seed=seed,
             deterministic_views=True, normalize=cfg.get("normalize", True), norm_path=cfg["norm_path"],
         )
-        val_final_models, test_final_models = [], []
-        val_y = test_y = base_test = test_n = None
-        base_val = None
-        for model in models:
-            vf, vb, vy, _ = infer(model, val_ds, device, args.batch_size)
-            tf, tb, ty, tn = infer(model, test_ds, device, args.batch_size)
-            val_final_models.append(vf)
-            test_final_models.append(tf)
-            val_y, test_y, test_n = vy, ty, tn
-            if base_val is None:
-                base_val = vb
-            if base_test is None:
-                base_test = tb
+        val_final_models, val_base_models, val_y, _ = infer_many(
+            models, val_ds, device, args.batch_size
+        )
+        test_final_models, test_base_models, test_y, test_n = infer_many(
+            models, test_ds, device, args.batch_size
+        )
+        base_val = val_base_models[0]
+        base_test = test_base_models[0]
 
         val_ens = np.mean(np.stack(val_final_models, axis=0), axis=0)
         test_ens = np.mean(np.stack(test_final_models, axis=0), axis=0)

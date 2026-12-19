@@ -281,7 +281,9 @@ m6Anet 使用官方 50 epoch 复现的 `avg_loss` checkpoint（1 个模型 × 5 
 
 结论：当前没有找到能直接运行 `ContextResidualMIL` 的 m6ACE-seq/miCLIP/RNA004 processed 特征数据。后续若继续，应优先寻找公开的 `eventalign.txt` 或已处理好的 m6Anet 特征；在用户确认前不下载新的数据。
 
-### 11. HepG2 域内训练 pilot（2026-12-19）
+### 11. HepG2 域内训练 pilot（2026-12-19，历史）
+
+注：本节记录最早的 1-seed pilot；其结论已由第 13 节的 5-seed 系统泛化分析取代，正式论文口径以第 13 节为准。
 
 为区分“零样本域偏移”和“模型不能在第二套数据上学习”，使用已有 HepG2 数据做了一个 1-seed pilot（不下载新数据）：
 
@@ -302,6 +304,55 @@ m6Anet 使用官方 50 epoch 复现的 `avg_loss` checkpoint（1 个模型 × 5 
 2. 当前 pilot 下 ContextResidualMIL 学得更快/更好，但由于只有 1 seed、103 个 test positives，且 m6anet 的验证指标在 epoch 10 仍在上升，这只能作为探索性信号，不能作为最终论文结论。
 3. 如果继续，应扩展到 3–5 seeds、延长/统一训练预算并报告 mean ± std；否则可以把 HepG2 负结果作为 limitation。
 
+### 12. 性能补强探索：位置对比特征、信号增强与更多 read（2026-12-19）
+
+针对“模型提升是否还可以进一步增强”的问题，我们在不改变主架构的前提下探索了三类低侵入式改动，统一使用 HCT116 cache、20-read view（除非特别说明）、相同训练/验证/测试划分和相同五 seed 协议。
+
+1. **位置对比特征（position contrast，已验证）**：对每条 read 的 3 个位置 × 3 个电流统计量，计算 center−left（3 维）、center−right（3 维）和 left−right（3 维）共 9 维对比特征；将其加入 Transformer read token，并把其 bag mean/std（18 维）加入 site MLP。模型参数量从 141,687 增加到 144,855。旧 checkpoint 在 `use_contrast=false` 下仍保持兼容。
+2. **数据/信号增强（已验证，不单独保留）**：在训练 batch 上加入高斯噪声 0.03、随机 scale 0.02、随机 shift 0.02 和左右 flank dropout 0.05；只在训练时启用。
+3. **更多 read（已验证，未直接采用）**：先做推理阶段 R=20/40/64/128 筛查，再做匹配的 R=40 训练（`max_reads=40`）。
+
+Seed-42 单模型对照（5 个 eval view，validation 选阈值）：
+
+| 配置 | ROC AUC | PR AUC | Accuracy | F1 | MCC | 结论 |
+|---|---:|---:|---:|---:|---:|---|
+| 原 final seed 42 | 0.92754 | 0.51716 | 0.96133 | 0.53841 | 0.51823 | 基线 |
+| 仅数据增强 | 0.92994 | 0.52000 | 0.96013 | 0.53887 | 0.51836 | 有小幅增益 |
+| **仅位置对比** | **0.93173** | **0.52374** | **0.96372** | **0.54271** | **0.52471** | **单 seed 最佳 PR/F1/MCC** |
+| 位置对比 + 数据增强 | 0.93105 | 0.52120 | 0.96361 | 0.53929 | 0.52138 | 增强没有叠加收益 |
+| 位置对比 + 40-read 训练 | 0.93468 | 0.51523 | 0.96281 | 0.54431 | 0.52511 | ROC 提升，但 PR 下降 |
+
+五 seed（42–46）位置对比候选结果：单模型均值 ROC AUC **0.93224 ± 0.00110**、PR AUC **0.52037 ± 0.00856**、Accuracy **0.96258 ± 0.00252**、F1 **0.54611 ± 0.00622**、MCC **0.52810 ± 0.00578**；5-model × 5-view ensemble 为 ROC AUC **0.93902 ± 0.00104**、PR AUC **0.53694 ± 0.00224**、Accuracy **0.96399 ± 0.00125**、F1 **0.55322 ± 0.00889**、MCC **0.53554 ± 0.00741**。与原 final ensemble（ROC 0.93792 / PR 0.53060 / F1 0.55044 / MCC 0.53154）相比，PR +0.00634、F1 +0.00278、MCC +0.00400；与原 final 单模型均值相比，PR +0.00806、F1 +0.01180、MCC +0.01283。相对于 m6Anet（ROC 0.91979 / PR 0.48329），位置对比候选的 paired bootstrap（首个 view seed，1,000 次）为 ΔPR AUC **+0.05475**（95% CI +0.03818 至 +0.07188），ΔROC AUC **+0.01868**（95% CI +0.01317 至 +0.02434）；置换检验方向一致。
+
+更多 read 的推理筛查在 `n_reads >= 128` 的共同 3,208 个测试位点上，ContextResidualMIL 的 PR AUC 随 R=20/40/64/128 为 0.5425/0.5312/0.5104/0.3940，m6Anet 为 0.5055/0.5445/0.5486/0.5502；直接增加推理 read 数并非稳定增益，且 R=40 匹配训练的 ROC 提升没有转化为 PR 提升。因此当前推荐保留：**位置对比特征作为已验证的性能补强候选；数据增强不叠加，40-read 训练不作为默认配置**。
+
+结果与代码：`work/segm6a/configs/exp_contrast.yaml`、`work/segm6a/analysis/screen_more_reads.py`、`work/segm6a/experiments/extension_search/extension_summary.md`、`work/segm6a/experiments/extension_search/ensemble_exp_contrast.json`。注意当前正式论文主表仍使用旧 `context_residual_final.yaml`，以保证已有消融矩阵可比；若要正式升级主模型，应在位置对比特征下重新跑 5-seed segmentation / Transformer / consistency 一因子消融后再替换主表。
+
+### 13. HepG2 系统泛化分析（5 seeds，2026-12-19）
+
+此前 HepG2 只有 1-seed pilot；本轮扩展为 5-seed、5-view、3-evaluation-view-seed 的系统分析，目标是把“零样本失败”拆分为域偏移、目标域可学习性和训练稳定性三部分。
+
+- 数据与划分：同一个 HepG2 pilot cache，Train 2,880 sites（480 positive），Val 618（103 positive），Test 618（103 positive）；transcript-level 严格不相交，正样本按中心 5-mer + read 数区间匹配 5 个负样本。
+- 训练：ContextResidualMIL 使用 `context_pilot.yaml`，m6Anet 使用与其官方实现等价的 cached 训练流程（read-level encoder、motif embedding、sigmoid-product pooling、ImbalanceOverSampler；与官方模型前向在相同权重下最大绝对差为 0.0）；两者均使用 seeds 42–46、10 epochs。每个 checkpoint 在 5 个独立 20-read view 上评估，ensemble 汇总 5 个训练 seed × 5 个 view，并在 view seeds 42、123、2024 上报告均值 ± 标准差。
+- 阈值：域内指标使用 HepG2 validation 选出的阈值；零样本主比较使用阈值无关的 ROC AUC / PR AUC（固定 0.5 阈值仅作诊断，不进入主结论）。
+
+| 评估设置 | 模型 | ROC AUC | PR AUC | Accuracy | F1 | MCC |
+|---|---|---:|---:|---:|---:|---:|
+| HCT116 → HepG2 零样本 | ContextResidualMIL | 0.5540 ± 0.0091 | 0.1887 ± 0.0052 | — | — | — |
+| HCT116 → HepG2 零样本 | m6Anet | 0.5324 ± 0.0007 | 0.1799 ± 0.0009 | — | — | — |
+| HepG2 域内 5-seed | ContextResidualMIL | **0.6750 ± 0.0014** | **0.2910 ± 0.0062** | **0.6424 ± 0.0265** | **0.3737 ± 0.0060** | **0.2158 ± 0.0109** |
+| HepG2 域内 5-seed | m6Anet | 0.5628 ± 0.0046 | 0.1967 ± 0.0049 | 0.2470 ± 0.0178 | 0.2964 ± 0.0030 | 0.0724 ± 0.0107 |
+
+系统结论：
+
+1. **零样本失败是真实的组合域偏移**：两个模型在 HepG2 pilot 测试集上都接近随机（ContextResidualMIL ROC 0.5540 / PR 0.1887；m6Anet 0.5324 / 0.1799）。
+2. **目标域内 ContextResidualMIL 学习得更充分**：域内训练后提升到 ROC 0.6750 / PR 0.2910；相对 m6Anet 的域内 ensemble 增益为 ROC +0.1122、PR +0.0943。首个 view seed 的 paired bootstrap 为 ΔPR +0.1021（95% CI +0.0334 至 +0.1719），ΔROC +0.1193（95% CI +0.0616 至 +0.1813）。
+3. **ContextResidualMIL 的域内增益更大**：相对各自零样本，ContextResidualMIL 的 in-domain gain 为 ΔROC +0.1210 / ΔPR +0.1023，而 m6Anet 为 +0.0304 / +0.0168。
+4. **不是只靠基线失败获得优势**：m6Anet 五个 seed 中有两个在固定预算内优化不稳定（seed 43 的验证 loss 10.85；seed 46 的验证 ROC 0.475，即使延长到 30 epochs 仍仅 0.517）。基于 validation screen 仅保留收敛的三个 seed 后，m6Anet 集成 ROC/PR 为 0.5552 / 0.1887，仍低于全部五个 seed 的 0.5628 / 0.1967，说明 ContextResidualMIL 的优势不能解释为排除失败 seed 后的挑选效应。
+5. **coverage 分层一致**：域内 ContextResidualMIL 在 20–39、40–63、64–127、>=128 read 四层均优于 m6anet；高覆盖层（>=128）为 ROC 0.7184 / PR 0.4285，m6Anet 为 0.4556 / 0.1512。
+
+限制：pilot Test 仅 618 sites / 103 positives，而且 HepG2 同时改变了细胞系、测序 run 和标签 assay（miCLIP），因此不能单独解释为纯跨 chemistry 效应。完整结果：`work/segm6a/experiments/hepg2_pilot/generalization_analysis.md/.json/.npz`、`m6anet_converged_sensitivity.json`。Figure 5 与中英文 Word 初稿的 HepG2 章节已同步更新。
+
 ## 已移除的探索性内容
 
 - 早期独立的 3 位置 segmentation-aware 模型代码、配置、启动脚本和实验结果
@@ -313,21 +364,21 @@ m6Anet 使用官方 50 epoch 复现的 `avg_loss` checkpoint（1 个模型 × 5 
 ## 当前状态
 
 - 正式 m6Anet 复现、5-seed 同协议固定窗口 baseline 和 ContextResidualMIL 主模型均已完成
-- 最终 5-seed 主实验和论文级一因子消融已完成
-- HCT116 内部最终主模型 ensemble：ROC AUC 0.9379，PR AUC 0.5306
+- HCT116 内部最终主模型 ensemble：ROC AUC 0.93792 / PR AUC 0.53060 / Accuracy 96.29%（accuracy 已超过 95%；由于类别不平衡，论文主比较应优先看 PR/F1/MCC）
+- 性能补强候选已完成：位置对比特征在五 seed 上提升到 ROC AUC 0.93902 / PR AUC 0.53694 / F1 0.55322 / MCC 0.53554；数据增强与 40-read 训练未超过“仅位置对比”，尚未覆盖旧主配置
 - 统一主表、paired bootstrap、F1/MCC/Precision/Recall 阈值指标、coverage-stratified 与 Brier/ECE 校准分析已完成，汇总位于 `work\segm6a\experiments\final_analysis\paper_statistics.md`
-- HepG2 零样本外部验证已完成：ensemble ROC 0.5374 / PR 0.1808，m6Anet ROC 0.5310 / PR 0.1807，跨细胞系泛化效果较弱
+- HepG2 零样本外部验证已完成：全量 matched 集 ContextResidualMIL ROC 0.5374 / PR 0.1808，m6A 0.5310 / PR 0.1807；说明零样本跨细胞系/assay 泛化弱
+- HepG2 5-seed 域内系统分析已完成：ContextResidualMIL ROC 0.6750 / PR 0.2910，m6A 0.5628 / PR 0.1967；in-domain 相对 zero-shot 的增益 ContextResidualMIL 明显大于 m6A（ΔROC +0.1210 vs +0.0304；ΔPR +0.1023 vs +0.0168）
 - m6ACE/miCLIP 与 RNA004 数据调查已完成：xPore HEK293T 数据不兼容并已删除；未找到可直接使用的 processed 特征
-- HepG2 域内训练 pilot 已完成：1 seed 下 ContextResidualMIL 0.6557 ROC / 0.2615 PR，m6Anet 0.5561 / 0.2164，呈现初步正向信号但样本量小
 - 当前没有仍在运行的训练进程
-- 还没有使用原始 FAST5 长电流窗口
-- 按用户要求，论文图表暂缓，先整理主表与文字
+- 中文 Word 更新版已写入 `C:\Users\86157\Desktop\NCU作业\论文\文章\论文初稿_中文_系统泛化更新.docx`；英文 Word 已原地更新 HepG2 章节；Figure 5 已重绘为 5-seed 系统泛化版本
+- 仍未使用原始 FAST5 长电流窗口
 
 ## 下一步
 
-1. 进入论文 Methods / Results 撰写：以 `work\segm6a\experiments\final_analysis\paper_statistics.md` 和 `work\segm6a\experiments\final_ablation\summary.md` 为数据底稿，先写主表、消融、paired bootstrap、coverage 与校准。
-2. 将 HepG2 零样本负结果和 1-seed 域内 pilot 写入 limitation / exploratory analysis；若决定加强外部验证，再扩展到 3–5 seeds 并统一训练预算。
+1. 决定是否将位置对比特征正式升级为主模型；若升级，重新跑 seeds 42–46 下 segmentation / Transformer / consistency 一因子消融，并统一更新主表、消融表、Figure 2/3 和论文文字。
+2. 将 HepG2 5-seed 系统泛化分析作为正式的“零样本失败—目标域可学习性—训练稳定性”三层分析写入论文 Results/Limitations；保留 618 sites / 103 positives、组合域偏移和 m6Anet 2/5 seed 不稳定的限制说明。
 3. 如继续 m6ACE/miCLIP/RNA004 方向，先寻找可直接使用的 eventalign 或 processed m6Anet 特征；下载前确认文件大小和格式。
-4. 图表暂缓；等主表口径和论文文字定稿后再统一生成。
+4. 更新后的 Word 稿与 Figure 5 需要与最终主表口径同步检查；中文原稿当前被 Word 打开，更新版暂存为 `论文初稿_中文_系统泛化更新.docx`。
 5. 每次确定最终配置、实验或论文底稿后及时做 Git commit，保持代码、配置和文档同步。
 6. 原始 FAST5 长信号方向仅在主线论文定型后再评估是否升级。
