@@ -1,6 +1,6 @@
 # m6Anet 项目状态
 
-更新时间：2026-12-18
+更新时间：2026-12-19
 
 ## 项目目标
 
@@ -39,18 +39,24 @@ ContextResidualMIL 是在 m6Anet read-level MIL 框架上的 context-aware 扩�
 
 划分直接使用 `data.readcount.labelled` 中的 `set_type`，不另建 splits.csv。
 
-### 外部验证数据状态（待选择，尚未下载正式数据）
+### 外部验证数据（HepG2 replicate 6 run 1）
 
-- HCT116 replicate 4 run 3 已删除，不再作为第二数据集或第二 chemistry 的外部验证。
-- HEK293T 原始 FAST5 约 38 GB，不采用原始数据处理路线。
-- `data\public\external_validation\` 保存 HEK293T/Arabidopsis 标签表，仅作为候选标签参考，尚无匹配的 read-level processed 特征。
-- 新的大文件下载必须先得到用户确认。
+`data\public\m6Anet\SGNex_HepG2_directRNA_replicate6_run1` 是 SG-NEx HepG2 directRNA replicate 6 run 1 的 processed m6Anet 数据，已下载 `data.info` 与 `data.json`（2,448.4 MB）。全量 `n_reads >= 20` 位点为 247,181 个，共 19,918,118 条 read。
+
+外部标签来自 m6A-Atlas 人类基础位点表（hg19），通过 `hg19ToHg38.over.chain.gz` 转换到 hg38，再用 hg38 GTF 映射到 transcript 坐标。主标签采用 **GSE121942 Control**（明确为 HepG2 细胞的 miCLIP 数据）：
+
+- GSE121942 Control 匹配到 `n_reads >= 20` 的 positive transcript pairs：**686**（538 个 unique atlas sites）
+- 按中心 5-mer + read 数区间为每个 positive 匹配 5 个 negative：3,430 个 matched negatives
+- matched 外部评估集：4,116 个位点（686 positive + 3,430 negative），cache 位于 `work\segm6a\cache\hepg2_gse121942_matched`
+
+说明：此前尝试的 GSE73405 标签与 HepG2 特征之间几乎没有信号（单特征 AUC 约 0.49–0.50），已判定不适用于本 HepG2 外部验证，相关 cache、标签文件和结果已删除。
 
 ### 其他数据
 
 - 训练来源 processed m6Anet：`data\public\m6Anet\SGNex_Hct116_directRNA_replicate3_run1_full`
-- 外部验证标签表：`data\public\external_validation`
-- 候选数据集调研文件（待确认）：`data\public\external_candidates\m6A_Atlas`、`data\public\external_candidates\liftover`、`data\public\m6Anet\SGNex_HepG2_directRNA_replicate6_run1`（仅 `data.info`）
+- 外部验证 processed m6Anet：`data\public\m6Anet\SGNex_HepG2_directRNA_replicate6_run1`
+- 外部验证标签来源：`data\public\external_candidates\m6A_Atlas`（基础位点表）
+- 坐标转换文件：`data\public\external_candidates\liftover\hg19ToHg38.over.chain.gz`
 - 论文补充表：`data\public\m6anet_paper_supplementary`
 - 参考 GTF：`data\public\annotations\hg38_sequins_SIRV_ERCCs_longSIRVs_corrected.gtf`
 - 原始 FAST5/FASTQ/BAM：`data\public\SG-NEx`
@@ -178,26 +184,29 @@ site bag [B, 20, 9]
 
 该方向目前为探索性分支，不是当前主线。
 
-### 8. 外部验证候选数据集筛选（待用户确认）
+### 8. HepG2 外部验证（零样本跨细胞系）
 
-已移除：
+评估对象：最终 5 个 `context_residual_final` checkpoint 与 m6Anet `avg_loss.pt`，均在 HCT116 上训练，**不在 HepG2 上微调**。每个模型 5 个 20-read view，3 个评估 view seed（42、123、2024），在 HepG2 GSE121942 Control matched 集（4,116 sites，686 positive）上比较：
 
-- HCT116 replicate 4 run 3 的原始数据、缓存和专用运行脚本已删除。它只是同细胞系、同 chemistry 的独立 run，不足以作为论文中的第二数据集/第二 chemistry 验证。
+| 模型 | ROC AUC | PR AUC |
+|---|---:|---:|
+| ContextResidualMIL ensemble | 0.5374 ± 0.0012 | 0.1808 ± 0.0009 |
+| m6Anet（同协议） | 0.5310 ± 0.0021 | 0.1807 ± 0.0007 |
+| Δ（ensemble − m6Anet） | +0.0064 | +0.0000，bootstrap 95% CI [-0.0050, +0.0064] |
 
-已调研候选：
+结果解读：
 
-1. **A549（已检查，不采用）**：rep5 在 `n_reads >= 20` 仅 50 个 positive transcript sites；rep6 为 227 个（205 个 unique atlas sites），仍偏少且 PR 估计会很噪声。两套 `data.info` 已删除，不保留。
-2. **HepG2（覆盖度充足，首选候选）**：SG-NEx HepG2 replicate 6 run 1 有 1,564,890 个位点，其中 `n_reads >= 20` 247,181 个，共 25,882,857 条 read。m6A-Atlas HepG2 标签经 hg19→hg38 和 GTF 映射后，与 HepG2 `data.info` 匹配：GSE73405 Control 子集在 `n_reads >= 20` 有 **2,148** 个 positive transcript pairs（1,314 个 unique genomic sites），全部 HepG2 标签有 6,696 pairs（4,199 个 unique sites）。因此选择 HepG2 作为第二细胞系/跨 assay 外部验证；仍需下载 `data.json`（2,448.4 MB，当前未下载），等待用户确认。
-3. **NanoBaseLib curlcake / ENA PRJEB82528 RNA004 curlcake**：可能提供不同 chemistry，但 Zenodo/ENA 下载速度很慢或需要额外信号预处理，暂不作为首选。
-4. **HEK293T 原始数据**：单个 replicate 压缩 FAST5 约 38 GB，用户已明确不采用。
+1. 同一条评估代码在 HCT116 Test 上得到 ensemble ROC 0.9370 / PR 0.5298（m6Anet 0.9192 / 0.4809），说明评估流程本身正确。
+2. 在 HepG2 上，模型和 m6Anet 都接近随机水平（matched 集正例率约 16.7%，PR 接近 0.18）；最终模型相对 m6Anet 的 ROC 有小幅方向性提升，但 PR 没有提升且置信区间跨 0。
+3. 因此当前结果是**负面的零样本跨细胞系泛化结果**：HCT116 内部的高性能没有可靠迁移到 HepG2，不能据此宣称模型具有稳健跨细胞系泛化能力。
+4. 诊断显示特征尺度问题不大：HCT116 与 HepG2 归一化后的 9 维特征分布接近；GSE121942 标签与 HepG2 位点的中心 5-mer 一致率 99.9%。失败更可能来自细胞系/测序 run 域差异、HCT116-only 训练和 miCLIP 标签噪声，而不是数据读取或坐标映射错误。
 
-通用脚本 `work\segm6a\prepare_external_dataset.py` 和 `work\segm6a\evaluate_external_validation.py` 保留，待确定数据集后再生成专用一键脚本。**在用户确认候选数据集之前，不下载新的大文件、不运行正式外部评估。**
+失败路径的打分与清理：
 
-调研阶段已下载的小文件（不是正式外部验证数据）：
-- `data\public\external_candidates\m6A_Atlas\`：m6A-Atlas 人类基础位点表和相对甲基化表
-- `data\public\m6Anet\SGNex_HepG2_directRNA_replicate6_run1\`：仅 `data.info`（用于覆盖度检查，69 MB）
-- `data\public\external_candidates\liftover\`：`hg19ToHg38.over.chain.gz`（225 KB）
-- 失败的 A549 rep5/rep6 候选 `data.info` 已删除
+- GSE73405 标签集：与特征无关联（单特征 AUC 约 0.49–0.50），已删除对应 cache、标签与评估结果。
+- A549 rep5/rep6：`n_reads >= 20` 分别仅 50 / 227 个 positive transcript pairs，覆盖度不足，已删除候选元数据。
+- HEK293T/Arabidopsis 标签表：未采用，已删除。
+- m6A-Atlas 相对甲基化表：未使用，已删除；仅保留基础位点表和坐标转换链文件。
 
 ## 已移除的探索性内容
 
@@ -211,18 +220,16 @@ site bag [B, 20, 9]
 
 - 正式 m6Anet 复现、固定窗口 baseline 和 ContextResidualMIL 主模型均已完成
 - 最终 5-seed 主实验和论文级一因子消融已完成
-- 最终主模型 ensemble：ROC AUC 0.9379，PR AUC 0.5306
-- HCT116 replicate 4 run 3 已删除，不再作为外部验证数据
-- 第二数据集外部验证首选 HepG2（2,148 个 `n_reads >= 20` 阳性位点）；正式使用需先得到用户对 `data.json` 2.45 GB 下载的确认
-- 尚无跨细胞系或跨 chemistry 的正式外部评估结果
+- HCT116 内部最终主模型 ensemble：ROC AUC 0.9379，PR AUC 0.5306
+- HepG2 零样本外部验证已完成：ensemble ROC 0.5374 / PR 0.1808，m6Anet ROC 0.5310 / PR 0.1807，跨细胞系泛化效果较弱
 - 当前没有仍在运行的训练进程
 - 还没有使用原始 FAST5 长电流窗口
 
 ## 下一步
 
-1. 向用户汇报 HepG2 覆盖度检查结果，等待是否下载 HepG2 `data.json`（2.45 GB）的确认；未确认前不下载
-2. 获得确认后，下载对应数据集，构建外部缓存并运行最终 5-seed ensemble vs m6Anet 的正式外部评估
-3. 基于 `experiments\final_ablation\summary.*` 整理最终论文主表和消融表
+1. 决定如何处理 HepG2 负结果：作为论文局限性如实报告，或在 HepG2 上做按 transcript 划分的微调/适配实验，并和同协议训练后的 m6Anet 比较
+2. 如果需要更干净的外部标签，优先寻找 HepG2 GLORI 等单碱基定量标签；m6A-Atlas 的抗体类 miCLIP 标签噪声较大
+3. 基于 `experiments\final_ablation\summary.*` 整理论文主表和消融表
 4. 补充 coverage-stratified、F1/MCC 和校准分析（如论文需要）
 5. 生成最终图表和论文方法部分文字
 6. 每次确定最终配置和实验后及时做 Git commit，保持代码、配置和文档同步

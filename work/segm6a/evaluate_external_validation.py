@@ -62,13 +62,26 @@ def main() -> None:
     original_set_type = meta.get("original_set_type", pd.Series(["External"] * len(meta))).astype(str)
     all_labels = np.load(cache_dir / split_name / "labels.npy")
 
-    masks = {"all": np.ones(len(meta), dtype=bool)}
-    if "Test" in set(original_set_type):
+    set_types = set(original_set_type)
+    masks = {}
+
+    # Generic external-validation groups (e.g. HepG2: positive + matched/background negatives).
+    if {"positive", "negative_matched"}.issubset(set_types):
+        masks["matched"] = original_set_type.isin(["positive", "negative_matched"]).to_numpy()
+    negative_types = {value for value in set_types if value.startswith("negative_")}
+    if "positive" in set_types and negative_types:
+        masks["all_eligible"] = original_set_type.isin({"positive", *negative_types}).to_numpy()
+
+    # Backward-compatible split-based subsets.
+    if "Test" in set_types:
         masks["heldout_test"] = (original_set_type == "Test").to_numpy()
-    if "Val" in set(original_set_type):
+    if "Val" in set_types:
         masks["heldout_val"] = (original_set_type == "Val").to_numpy()
-    if "Train" in set(original_set_type):
+    if "Train" in set_types:
         masks["seen_train_positions"] = (original_set_type == "Train").to_numpy()
+
+    if not masks:
+        masks["all"] = np.ones(len(meta), dtype=bool)
 
     valid_masks = {}
     for subset_name, mask in masks.items():
@@ -83,8 +96,8 @@ def main() -> None:
                 flush=True,
             )
     masks = valid_masks
-    if "all" not in masks:
-        raise ValueError("External validation data must contain both positive and negative sites")
+    if not masks:
+        raise ValueError("External validation data must contain at least one subset with both positive and negative sites")
 
     seeds = [int(x.strip()) for x in args.view_seeds.split(",") if x.strip()]
     per_seed = []

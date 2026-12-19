@@ -70,26 +70,33 @@ ContextResidualMIL 是在 m6Anet read-level MIL 框架上的扩展，而不是�
 
 该分支当前不是主线，完整实验尚未收尾。
 
-## 外部验证（候选数据集待用户确认）
+## HepG2 外部验证（零样本跨细胞系）
 
-HCT116 replicate 4 run 3 已删除：它只是同一细胞系、同一 chemistry 的独立 run，不能作为论文中的第二数据集/第二 chemistry 验证。HEK293T 原始 FAST5 约 38 GB，也不作为当前路线。
+HCT116 replicate 4 run 3 已删除，因为它只是同一细胞系、同一 chemistry 的独立 run，不能作为第二数据集/第二 chemistry 验证。最终选择 SG-NEx HepG2 replicate 6 run 1 作为外部数据，并使用 m6A-Atlas GSE121942 Control（HepG2 miCLIP）作为正交外部标签。
 
-保留的通用脚本：
+脚本：
 
-- `prepare_external_dataset.py`：将外部 processed m6Anet 数据与标签转换为与训练缓存兼容的格式
-- `evaluate_external_validation.py`：加载最终 5 个 checkpoint 和 m6Anet baseline，在外部缓存上计算 ROC/PR、配对 bootstrap，并保存 JSON/Markdown/NPZ
+- `prepare_external_dataset.py`：将外部 processed m6Anet 数据与标签转换为标准缓存
+- `evaluate_external_validation.py`：在外部缓存上比较最终 5-seed ensemble 与 m6Anet，并做 paired bootstrap
+- `prepare_hepg2_external_labels.py`：hg19→hg38 liftOver + GTF transcript 映射，生成 HepG2 标签
+- `select_hepg2_matched_negatives.py`：按中心 5-mer + read 数区间匹配负样本
+- `run_external_hepg2_rep6.ps1`：HepG2 外部验证一键脚本
 
-当前候选检查结果：
+评估设置：
 
-- **A549（不采用）**：rep5 `n_reads >= 20` 仅 50 个 positive sites；rep6 为 227 个 positive transcript pairs；覆盖度不足，rep5/rep6 元数据已删除。
-- **HepG2（首选）**：SG-NEx HepG2 rep6 `data.info` 中 `n_reads >= 20` 有 247,181 个位点；m6A-Atlas HepG2 GSE73405 Control 子集匹配到 **2,148** 个 positive transcript pairs（1,314 unique sites），足够做外部评估。
-- 采用 HepG2 需下载 `data.json`（2,448.4 MB）；目前未下载，等待用户确认。
+- 外部数据：`cache/hepg2_gse121942_matched/`（4,116 sites：686 positive + 3,430 matched negative）
+- 模型：最终 5 个 `context_residual_final` checkpoint，5 views × 3 view seeds
+- baseline：`results/m6anet_train_full_50epoch/avg_loss.pt`
+- 输出：`experiments/external_validation/hepg2_gse121942_control_matched.{json,md,npz}`
 
-已被排除/暂不采用：
+结果：
 
-- HCT116 其他 replicate/run：同细胞系同 chemistry，已删除
-- HEK293T 原始 FAST5：约 38 GB，不采用
-- NanoBaseLib/ENA curlcake：下载速度很慢或需要额外预处理，暂不作为首选
+| 模型 | ROC AUC | PR AUC |
+|---|---:|---:|
+| ContextResidualMIL ensemble | 0.5374 ± 0.0012 | 0.1808 ± 0.0009 |
+| m6Anet | 0.5310 ± 0.0021 | 0.1807 ± 0.0007 |
+
+结论：同一评估代码在 HCT116 Test 上仍为 ROC 0.9370 / PR 0.5298，但在 HepG2 上两个模型都接近随机水平。当前模型没有表现出可靠的零样本跨细胞系泛化能力，这是需要在论文中如实说明的局限性。此前 GSE73405 标签路径因与特征无关联已放弃并清理。
 
 ## 目录结构
 
@@ -119,18 +126,18 @@ D:/Program_projects/m6Anet/data/public/m6Anet/HCT116_full_labelled
 D:/Program_projects/m6Anet/work/segm6a/cache/hct116_full
 ```
 
-外部验证候选数据调研文件：
+HepG2 外部验证数据位于：
 
 ```text
+D:/Program_projects/m6Anet/data/public/m6Anet/SGNex_HepG2_directRNA_replicate6_run1
 D:/Program_projects/m6Anet/data/public/external_candidates/m6A_Atlas
 D:/Program_projects/m6Anet/data/public/external_candidates/liftover
-D:/Program_projects/m6Anet/data/public/m6Anet/SGNex_HepG2_directRNA_replicate6_run1
 ```
 
-HEK293T/Arabidopsis 外部标签表位于：
+HepG2 matched 外部验证缓存位于：
 
 ```text
-D:/Program_projects/m6Anet/data/public/external_validation
+D:/Program_projects/m6Anet/work/segm6a/cache/hepg2_gse121942_matched
 ```
 
 ## 重要原则

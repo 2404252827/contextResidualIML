@@ -42,15 +42,28 @@
 
 用于基因组坐标到转录本坐标的映射。
 
-## 5. 外部验证标签表
+## 5. HepG2 外部验证数据
 
-`public/external_validation/`
+### SG-NEx HepG2 directRNA replicate 6 run 1
 
-- `HEK293T_Table2_m6ACE_labels.csv`：75,369 行，5,044 正样本
-- `HEK293T_Table4_split_labels.csv`：72,709 行，4,958 正样本，含 Train/Val/Test
-- `Arabidopsis_VIRC_Table5_labels.csv`：379,679 行，5,950 正样本，含 Train/Val/Test
+`public/m6Anet/SGNex_HepG2_directRNA_replicate6_run1`
 
-这些表为 genomic coordinate 级别标签，尚无 read-level processed m6Anet `data.json`，不能直接输入当前模型；用于后续跨细胞系/跨 chemistry 验证的数据获取和映射准备。
+- 来源：SG-NEx HepG2 directRNA replicate 6 run 1 的 processed m6Anet 数据
+- `data.info`：约 65.8 MB
+- `data.json`：2,448.4 MB
+- 筛选 `n_reads >= 20`：247,181 个位点，19,918,118 条 read
+- 用途：HCT116 训练模型的零样本跨细胞系外部验证
+
+### m6A-Atlas 标签与坐标转换
+
+`public/external_candidates/m6A_Atlas/`
+
+- `m6A_Human_Basic_Site_Information.zip`
+- 解压后的 `m6A_H.sapiens_basical_information.txt`（m6A-Atlas 人类基础位点表，hg19 坐标）
+
+`public/external_candidates/liftover/hg19ToHg38.over.chain.gz`：UCSC hg19→hg38 坐标转换链文件（225 KB）。
+
+最终使用 **GSE121942 Control**（HepG2 miCLIP）作为外部标签：686 个 positive transcript pairs，匹配 5 个负样本/正样本后得到 4,116 个 external sites。
 
 ## 6. 原始 HCT116 数据
 
@@ -58,11 +71,11 @@
 
 `public/SG-NEx/ERR9286494/`：配套 FASTQ 和 transcriptome BAM。
 
-## 7. 外部验证候选数据集调研文件
+## 7. 已清理的候选数据
 
-以下是筛选第二数据集时保留的候选文件；HepG2 尚未下载 `data.json`，等待用户确认：
+以下候选数据因覆盖度不足、标签无信号或未被采用而删除，避免项目堆积：
 
-- `public/external_candidates/m6A_Atlas/`：m6A-Atlas 人类基础位点表与相对甲基化表
-- `public/external_candidates/liftover/hg19ToHg38.over.chain.gz`：hg19→hg38 坐标转换文件（225 KB）
-- `public/m6Anet/SGNex_HepG2_directRNA_replicate6_run1/data.info`：HepG2 rep6 元数据（69 MB）；`n_reads >= 20` 有 247,181 个位点，m6A-Atlas HepG2 GSE73405 Control 子集匹配到 2,148 个 positive transcript pairs
-- A549 rep5/rep6 覆盖度不足的候选元数据已删除
+- A549 rep5/rep6 候选 `data.info`/`data.readcount`：`n_reads >= 20` 阳性位点分别仅 50 / 227
+- GSE73405 HepG2 标签集及对应 cache/结果：与 HepG2 特征无关联，改用 GSE121942
+- m6A-Atlas 相对甲基化表：未用于最终标签
+- HEK293T/Arabidopsis 标签表：未采用
