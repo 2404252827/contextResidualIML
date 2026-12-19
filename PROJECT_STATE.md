@@ -218,6 +218,27 @@ site bag [B, 20, 9]
 
 结论：当前没有找到能直接运行 `ContextResidualMIL` 的 m6ACE-seq/miCLIP/RNA004 processed 特征数据。后续若继续，应优先寻找公开的 `eventalign.txt` 或已处理好的 m6Anet 特征；在用户确认前不下载新的数据。
 
+### 10. HepG2 域内训练 pilot（2026-12-19）
+
+为区分“零样本域偏移”和“模型不能在第二套数据上学习”，使用已有 HepG2 数据做了一个 1-seed pilot（不下载新数据）：
+
+- 按 transcript 划分 Train / Val / Test，transcript 集合严格不相交；
+- 每个 split 使用正样本 + 5 个匹配负样本（中心 5-mer + read 数区间，优先同 transcript）；
+- Train：2,880 sites（480 positive）；Val：618（103 positive）；Test：618（103 positive）；
+- ContextResidualMIL 与 m6Anet 均训练 10 epochs，训练数据、切分和评估 Test 完全一致；
+- 模型配置使用最终 ContextResidualMIL 主配置，m6Anet 使用官方 `prod_pooling.toml` + `ImbalanceOverSampler`。
+
+| 评估设置 | ContextResidualMIL ROC / PR | m6Anet ROC / PR |
+|---|---:|---:|
+| HCT116 零样本（同一批 HepG2 Test） | 0.5540 / 0.1887 | 0.5324 / 0.1799 |
+| HepG2 域内训练（10 epochs，1 seed） | **0.6557 / 0.2615** | 0.5561 / 0.2164 |
+
+域内训练后 ContextResidualMIL 相对 m6Anet 的增量：ROC +0.0996，PR +0.0450；PR 的 bootstrap 95% CI 为 [-0.0104, +0.1228]，置信区间跨 0。结果说明：
+
+1. 零样本失败至少部分是域偏移：在 HepG2 上训练后两个模型都提升。
+2. 当前 pilot 下 ContextResidualMIL 学得更快/更好，但由于只有 1 seed、103 个 test positives，且 m6anet 的验证指标在 epoch 10 仍在上升，这只能作为探索性信号，不能作为最终论文结论。
+3. 如果继续，应扩展到 3–5 seeds、延长/统一训练预算并报告 mean ± std；否则可以把 HepG2 负结果作为 limitation。
+
 ## 已移除的探索性内容
 
 - 早期独立的 3 位置 segmentation-aware 模型代码、配置、启动脚本和实验结果
@@ -233,13 +254,15 @@ site bag [B, 20, 9]
 - HCT116 内部最终主模型 ensemble：ROC AUC 0.9379，PR AUC 0.5306
 - HepG2 零样本外部验证已完成：ensemble ROC 0.5374 / PR 0.1808，m6Anet ROC 0.5310 / PR 0.1807，跨细胞系泛化效果较弱
 - m6ACE/miCLIP 与 RNA004 数据调查已完成：xPore HEK293T 数据不兼容并已删除；未找到可直接使用的 processed 特征
+- HepG2 域内训练 pilot 已完成：1 seed 下 ContextResidualMIL 0.6557 ROC / 0.2615 PR，m6Anet 0.5561 / 0.2164，呈现初步正向信号但样本量小
 - 当前没有仍在运行的训练进程
 - 还没有使用原始 FAST5 长电流窗口
 
 ## 下一步
 
-1. 决定如何处理 HepG2 负结果：作为论文局限性如实报告，或在 HepG2 上做按 transcript 划分的微调/适配实验，并和同协议训练后的 m6Anet 比较
-2. 为 m6ACE/miCLIP/RNA004 寻找可直接使用的 eventalign 或 processed m6Anet 特征；xPore 的 gene-level data.json 不兼容，HEK293T raw Fast5（约 38 GB）暂不下载
+1. 基于 HepG2 pilot 的初步正向信号，决定是否扩展到 3–5 seeds / 更长统一训练预算；若扩展，继续使用 transcript-level split 与同一评估协议
+2. 如果不再扩展外部验证，就把 HepG2 零样本负结果和域内 pilot 一起写入论文的 limitation / exploratory analysis
+3. 为 m6ACE/miCLIP/RNA004 寻找可直接使用的 eventalign 或 processed m6Anet 特征；xPore 的 gene-level data.json 不兼容，HEK293T raw Fast5（约 38 GB）暂不下载
 3. 如果继续外部验证，优先寻找 HEK293T GLORI/m6ACE/miCLIP 的 eventalign 或公开 processed 特征；下载前先确认文件大小和格式
 3. 基于 `experiments\final_ablation\summary.*` 整理论文主表和消融表
 4. 补充 coverage-stratified、F1/MCC 和校准分析（如论文需要）

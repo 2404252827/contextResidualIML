@@ -100,6 +100,8 @@ HCT116 replicate 4 run 3 已删除，因为它只是同一细胞系、同一 che
 
 后续外部数据排查：xPore HEK293T 最小 tar 只包含 gene-level xPore `data.json`（每个 read 仅 event mean）和索引文件，没有 `eventalign.txt`，无法转换成 m6Anet 9 维特征，相关文件已删除。RNA004 目前只有较大的 raw Fast5 或需要预处理的 curlcake 数据，暂无可直接使用的 processed m6Anet 特征。
 
+HepG2 域内训练 pilot（1 seed，transcript-level split，10 epochs）：ContextResidualMIL Test ROC 0.6557 / PR 0.2615，m6Anet 0.5561 / 0.2164；同一 Test 上 HCT116 零样本为 0.5540 / 0.1887（m6Anet 0.5324 / 0.1799）。说明域内训练能明显改善，但 pilot 只有 103 个 test positives，且 m6Anet 训练尚未收敛，需 3–5 seeds 才能作为正式结论。
+
 ## 目录结构
 
 ```text
