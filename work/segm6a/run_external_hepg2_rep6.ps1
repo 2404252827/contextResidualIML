@@ -63,11 +63,11 @@ if (-not (Test-Path -LiteralPath (Join-Path $MatchedCacheDir "cache_meta.json"))
 }
 
 $Checkpoints = @(
-    "experiments\final_ablation\context_residual_final_seed42\best_model.pt",
-    "experiments\final_ablation\context_residual_final_seed43\best_model.pt",
-    "experiments\final_ablation\context_residual_final_seed44\best_model.pt",
-    "experiments\final_ablation\context_residual_final_seed45\best_model.pt",
-    "experiments\final_ablation\context_residual_final_seed46\best_model.pt"
+    "experiments\final_model\seed42\best_model.pt",
+    "experiments\final_model\seed43\best_model.pt",
+    "experiments\final_model\seed44\best_model.pt",
+    "experiments\final_model\seed45\best_model.pt",
+    "experiments\final_model\seed46\best_model.pt"
 )
 foreach ($Checkpoint in $Checkpoints) {
     if (-not (Test-Path -LiteralPath $Checkpoint)) { throw "Missing checkpoint: $Checkpoint" }

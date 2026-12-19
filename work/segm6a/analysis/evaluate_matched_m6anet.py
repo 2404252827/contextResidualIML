@@ -56,13 +56,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Evaluate a matched-protocol m6Anet baseline on HCT116."
     )
-    parser.add_argument("--config", default="configs/context_residual_final_v2.yaml")
+    parser.add_argument("--config", default="configs/context_residual_final.yaml")
     parser.add_argument("--checkpoints", required=True)
     parser.add_argument("--view-seeds", default="42,123,2024")
     parser.add_argument("--n-views", type=int, default=5)
     parser.add_argument("--batch-size", type=int, default=512)
-    parser.add_argument("--final-npz", default="experiments/final_ablation/ensemble_context_residual_final.npz")
-    parser.add_argument("--contrast-npz", default="experiments/extension_search/ensemble_exp_contrast.npz")
+    parser.add_argument("--final-npz", default="experiments/final_model/ensemble_context_residual_final.npz")
     parser.add_argument("--output", default="experiments/matched_protocol/m6anet_matched_protocol_5seed.json")
     args = parser.parse_args()
 
@@ -152,11 +151,10 @@ def main() -> None:
         )
 
     final_npz = ROOT / args.final_npz
-    contrast_npz = ROOT / args.contrast_npz
     comparisons = {}
     y0 = first_payload["y_true"]
     m6_probs = first_payload["m6anet_probs"]
-    for name, path in (("context_final", final_npz), ("context_contrast", contrast_npz)):
+    for name, path in (("final_model", final_npz),):
         if not path.exists():
             continue
         y_ref, p_ref = load_context_probabilities(path)
@@ -167,7 +165,7 @@ def main() -> None:
         )
 
     output = {
-        "comparison": f"matched-protocol {len(models)}-model m6Anet baseline (5 epochs, 5 views per model, 3 evaluation view seeds)",
+        "comparison": ("matched-protocol converged-4 m6Anet sensitivity baseline (excludes underfit seed43)" if len(models) == 4 else "matched-protocol 5-model m6Anet baseline (5 epochs, 5 views per model, 3 evaluation view seeds)"),
         "checkpoints": [str(path) for path in paths],
         "n_models": len(models),
         "n_views_per_model": args.n_views,
@@ -197,10 +195,20 @@ def main() -> None:
         n_reads=first_payload["n_reads"],
     )
 
+    title = (
+        "# Matched-Protocol m6Anet Converged-4 Sensitivity Baseline"
+        if len(models) == 4
+        else "# Matched-Protocol m6Anet 5-Model Baseline"
+    )
+    seed_note = (
+        "seeds 42, 44, 45, 46 (seed 43 excluded after validation convergence screen)"
+        if len(models) == 4
+        else "seeds 42-46"
+    )
     lines = [
-        f"# Matched-Protocol m6Anet {len(models)}-Model Baseline",
+        title,
         "",
-        f"Protocol: HCT116 split; {len(models)} checkpoints (see JSON metadata), each trained for 5 epochs; 5 independent 20-read views per model; evaluation view seeds 42, 123, 2024. m6Anet uses its official architecture and optimizer hyperparameters (Adam, lr=4e-4, batch size 256).",
+        f"Protocol: HCT116 split; {seed_note}; {len(models)} checkpoints; each trained for 5 epochs; 5 independent 20-read views per model; evaluation view seeds 42, 123, 2024. m6Anet uses its official architecture and optimizer hyperparameters (Adam, lr=4e-4, batch size 256).",
         "",
         f"m6Anet base-branch parameters: {base_param_count:,}",
         "",

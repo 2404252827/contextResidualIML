@@ -1,11 +1,14 @@
+# Frozen final ContextResidualMIL configuration.
+# Consistency regularisation is retained as an auxiliary training stabiliser;
+# removing it did not change the 5-model x 5-view ensemble PR AUC materially.
 cache_dir: D:/Program_projects/m6Anet/work/segm6a/cache/hct116_full
 norm_path: C:/Users/86157/miniconda3/envs/torch_env/Lib/site-packages/m6anet/model/norm_factors/norm_dict.joblib
 m6anet_checkpoint: null
 freeze_base: false
 normalize: true
-batch_size: 256
+batch_size: 512
 num_workers: 4
-epochs: 20
+epochs: 5
 train_views: 2
 eval_views: 5
 max_reads: 20
@@ -26,4 +29,5 @@ rank_weight: 0.0
 consistency_weight: 0.05
 residual_reg: 0.0001
 patience: 6
-
+use_contrast: true
+augment: false

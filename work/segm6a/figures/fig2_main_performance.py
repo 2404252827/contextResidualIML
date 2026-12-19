@@ -61,7 +61,7 @@ methods = [
         "label": "ContextResidualMIL",
         "short": "ContextResidualMIL",
         "stats_key": "context_residual_final",
-        "npz": EXP / "final_ablation" / "ensemble_context_residual_final.npz",
+        "npz": EXP / "final_model" / "ensemble_context_residual_final.npz",
         "key": "final_probs",
         "color": "#3C5488",
         "ls": "-",

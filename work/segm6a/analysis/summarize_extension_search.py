@@ -38,29 +38,27 @@ def delta(a: dict, b: dict) -> dict:
 
 
 def main() -> None:
-    baseline_path = EXP / "final_ablation" / "context_residual_final_seed42" / "metrics.json"
+    baseline_path = EXP / "final_model" / "seed42" / "metrics.json"
     baseline = single_metrics(baseline_path)
     if baseline is None:
         raise FileNotFoundError(baseline_path)
 
     variants = {
-        "baseline_seed42": baseline_path,
+        "final_model_seed42": baseline_path,
         "aug_only_seed42": SEARCH / "exp_aug_only_seed42" / "metrics.json",
-        "contrast_seed42": SEARCH / "exp_contrast_seed42" / "metrics.json",
         "contrast_aug_seed42": SEARCH / "exp_contrast_aug_seed42" / "metrics.json",
         "contrast_r40_seed42": SEARCH / "exp_contrast_r40_seed42" / "metrics.json",
-        "pretrain_contrast_aug_seed42": SEARCH / "exp_pretrain_contrast_aug_seed42" / "metrics.json",
     }
     records = {}
     for name, path in variants.items():
         metrics = single_metrics(path)
         if metrics is not None:
             records[name] = metrics
-            if name != "baseline_seed42":
+            if name != "final_model_seed42":
                 records[name]["delta_vs_baseline_seed42"] = delta(metrics, baseline)
 
-    contrast_ensemble = load_json(SEARCH / "ensemble_exp_contrast.json")
-    contrast_vs_m6anet = load_json(SEARCH / "official_m6anet_reference_exp_contrast.json")
+    contrast_ensemble = load_json(EXP / "final_model" / "ensemble_context_residual_final.json")
+    contrast_vs_m6anet = load_json(EXP / "final_analysis" / "official_m6anet_reference.json")
     paper_stats = load_json(EXP / "final_analysis" / "paper_statistics.json")
 
     output = {
@@ -68,7 +66,7 @@ def main() -> None:
             "Seed-42 screening for position-contrast features, signal augmentation, "
             "matched 40-read training, and frozen-m6Anet initialization."
         ),
-        "baseline_seed42": baseline,
+        "final_model_seed42": baseline,
         "seed42_variants": records,
         "contrast_5seed_ensemble": contrast_ensemble,
         "contrast_5seed_vs_m6anet": contrast_vs_m6anet,

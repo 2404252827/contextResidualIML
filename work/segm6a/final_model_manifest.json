@@ -1,0 +1,40 @@
+{
+  "name": "ContextResidualMIL final model",
+  "status": "frozen final model after P0/P1 protocol closure",
+  "config": "configs/context_residual_final.yaml",
+  "checkpoints": [
+    "experiments/final_model/seed42/best_model.pt",
+    "experiments/final_model/seed43/best_model.pt",
+    "experiments/final_model/seed44/best_model.pt",
+    "experiments/final_model/seed45/best_model.pt",
+    "experiments/final_model/seed46/best_model.pt"
+  ],
+  "ensemble_json": "experiments/final_model/ensemble_context_residual_final.json",
+  "ensemble_npz": "experiments/final_model/ensemble_context_residual_final.npz",
+  "ablation_summary": "experiments/final_ablation/summary.md",
+  "matched_m6anet_baseline": "experiments/matched_protocol/m6anet_matched_protocol_5seed.md",
+  "matched_m6anet_converged4": "experiments/matched_protocol/m6anet_matched_protocol_converged4.md",
+  "split_audit": "experiments/protocol_audit/hct116_split_audit.md",
+  "mechanism_controls": "experiments/protocol_audit/mechanism_controls.md",
+  "parameter_matched_baseline": "experiments/baseline_mlp_wide_cached_5seed/ensemble_baseline_mlp_wide.json",
+  "external_validation_matched": "experiments/external_validation/hepg2_gse121942_control_matched.json",
+  "hepg2_generalization": "experiments/hepg2_pilot/generalization_analysis.md",
+  "hepg2_natural_prevalence": "experiments/hepg2_pilot/natural_prevalence_analysis.md",
+  "hepg2_in_domain_config": "configs/hepg2_context_pilot.yaml",
+  "hepg2_in_domain_checkpoints": [
+    "experiments/hepg2_pilot/context_residual_seed42/best_model.pt",
+    "experiments/hepg2_pilot/context_residual_seed43/best_model.pt",
+    "experiments/hepg2_pilot/context_residual_seed44/best_model.pt",
+    "experiments/hepg2_pilot/context_residual_seed45/best_model.pt",
+    "experiments/hepg2_pilot/context_residual_seed46/best_model.pt"
+  ],
+  "main_components": [
+    "m6Anet-compatible read branch and noisy-OR anchor",
+    "9-dimensional position-contrast features",
+    "motif-aware three-position soft segmentation",
+    "permutation-equivariant read-context Transformer",
+    "gated attention and multi-statistic pooling",
+    "residual site-level calibration"
+  ],
+  "auxiliary_regularizer": "consistency between random read views; retained because deleting it did not materially change ensemble PR AUC"
+}

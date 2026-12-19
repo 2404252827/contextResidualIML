@@ -26,8 +26,8 @@ def main():
     parser.add_argument("--n-views", type=int, default=5)
     parser.add_argument("--batch-size", type=int, default=512)
     parser.add_argument("--bootstrap", type=int, default=1000)
-    parser.add_argument("--final-npz", default="experiments/final_ablation/ensemble_context_residual_final.npz")
-    parser.add_argument("--final-json", default="experiments/final_ablation/ensemble_context_residual_final.json")
+    parser.add_argument("--final-npz", default="experiments/final_model/ensemble_context_residual_final.npz")
+    parser.add_argument("--final-json", default="experiments/final_model/ensemble_context_residual_final.json")
     parser.add_argument("--output", default="experiments/final_analysis/official_m6anet_reference.json")
     args = parser.parse_args()
 

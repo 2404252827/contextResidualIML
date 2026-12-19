@@ -11,6 +11,7 @@ from evaluate_context_model import coverage_strata
 BASE = Path(__file__).resolve().parent
 EXP = BASE / "experiments"
 FINAL_DIR = EXP / "final_ablation"
+FINAL_MODEL = EXP / "final_model"
 
 
 def ms(values):
@@ -46,8 +47,8 @@ def fmt(stat, digits=4):
 
 
 def main():
-    final_json_path = FINAL_DIR / "ensemble_context_residual_final.json"
-    final_npz_path = FINAL_DIR / "ensemble_context_residual_final.npz"
+    final_json_path = FINAL_MODEL / "ensemble_context_residual_final.json"
+    final_npz_path = FINAL_MODEL / "ensemble_context_residual_final.npz"
     ablation_json_path = FINAL_DIR / "summary.json"
     ablation_csv_path = FINAL_DIR / "summary.csv"
     m6_json_path = EXP / "final_analysis" / "official_m6anet_reference.json"
@@ -56,10 +57,12 @@ def main():
     mlp_npz_path = EXP / "baseline_mlp_cached_5seed" / "ensemble_baseline_mlp.npz"
     cnn_json_path = EXP / "baseline_cnn_cached_5seed" / "ensemble_baseline_cnn.json"
     cnn_npz_path = EXP / "baseline_cnn_cached_5seed" / "ensemble_baseline_cnn.npz"
+    wide_json_path = EXP / "baseline_mlp_wide_cached_5seed" / "ensemble_baseline_mlp_wide.json"
+    wide_npz_path = EXP / "baseline_mlp_wide_cached_5seed" / "ensemble_baseline_mlp_wide.npz"
 
     final = json.loads(final_json_path.read_text(encoding="utf-8"))
     ablation = json.loads(ablation_json_path.read_text(encoding="utf-8"))
-    out = {"test_set": {}, "main_table": {}, "ablation": ablation["variants"], "comparisons": ablation["comparisons"], "reference": ablation["reference"], "paired_bootstrap_final_vs_m6anet": None, "coverage": {}, "calibration": {}}
+    out = {"test_set": {}, "main_table": {}, "ablation": ablation["variants"], "comparisons": ablation["comparisons"], "reference": ablation.get("reference", {}), "paired_bootstrap_final_vs_m6anet": None, "coverage": {}, "calibration": {}}
 
     fz = np.load(final_npz_path)
     y = fz["y_true"]
@@ -108,6 +111,7 @@ def main():
     for name, json_path, npz_path in [
         ("baseline_mlp", mlp_json_path, mlp_npz_path),
         ("baseline_cnn", cnn_json_path, cnn_npz_path),
+        ("baseline_mlp_wide", wide_json_path, wide_npz_path),
     ]:
         if not json_path.exists():
             continue
@@ -151,10 +155,11 @@ def main():
         "m6anet": "m6Anet",
         "baseline_mlp": "Fixed-window MLP MIL",
         "baseline_cnn": "Fixed-window CNN MIL",
+        "baseline_mlp_wide": "Wide MLP MIL (parameter-matched)",
         "context_residual_final": "ContextResidualMIL (final)",
     }
     lines = ["# Paper Statistics Summary", "", f"Test sites: {out['test_set']['n_sites']:,}; positives: {out['test_set']['n_positive']:,}", "", "## Main Results", "", "m6Anet: 1 model × 5 views. MLP/CNN and ContextResidualMIL: 5-seed × 5-view ensemble, 3 evaluation view seeds. All use the same HCT116 Test split. Single-model values for 5-seed methods are mean ± s.d. across the 5 training seeds; m6Anet single/ensemble values and all ensemble columns are mean ± s.d. across the 3 evaluation view seeds. Threshold metrics use validation-selected thresholds.", "", "| Method | Single ROC | Single PR | Ensemble ROC | Ensemble PR | Ensemble Precision | Ensemble Recall | Ensemble F1 | Ensemble MCC |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
-    for name in ["m6anet", "baseline_mlp", "baseline_cnn", "context_residual_final"]:
+    for name in ["m6anet", "baseline_mlp", "baseline_cnn", "baseline_mlp_wide", "context_residual_final"]:
         if name not in out["main_table"]:
             continue
         m = out["main_table"][name]

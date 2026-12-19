@@ -16,7 +16,7 @@ from models import ContextResidualMILModel, load_m6anet_into_context_model
 
 cfg = load_yaml(BASE / "configs/context_residual_final.yaml")
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-final_ckpt = BASE / "experiments/final_ablation/context_residual_final_seed42/best_model.pt"
+final_ckpt = BASE / "experiments/final_model/seed42/best_model.pt"
 m6_ckpt = BASE.parent.parent / "results/m6anet_train_full_50epoch/avg_loss.pt"
 
 final_model, _ = build_model(cfg, final_ckpt, device)

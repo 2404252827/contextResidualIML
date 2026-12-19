@@ -26,7 +26,8 @@ variants = [
 # per-evaluation-seed paired ensemble PR AUC deltas (variant - full)
 ens = {}
 for name in ["context_residual_final"] + [v[0] for v in variants]:
-    j = json.loads((EXP / "final_ablation" / f"ensemble_{name}.json").read_text(encoding="utf-8"))
+    ensemble_path = (EXP / "final_model" / "ensemble_context_residual_final.json") if name == "context_residual_final" else (EXP / "final_ablation" / f"ensemble_{name}.json")
+    j = json.loads(ensemble_path.read_text(encoding="utf-8"))
     ens[name] = {int(r["view_seed"]): float(r["ensemble"]["pr_auc"]) for r in j["per_seed"]}
 
 seed_deltas = {}
