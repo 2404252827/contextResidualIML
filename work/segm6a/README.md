@@ -130,7 +130,7 @@ ContextResidualMIL 是 m6Anet read-level MIL 框架的 context-aware 扩展：�
 
 - k-mer segmentation：`models/kmer_segmentation_mil.py`、`train_kmer_segmentation.py`、`configs/kmer_segmentation.yaml`、`run_kmer_segmentation.ps1`；当前不是主线。
 - 训练/信号增强与更多 read 搜索：`configs/exp_*.yaml`、`analysis/summarize_extension_search.py`；结果在 `experiments/extension_search/extension_summary.md`。
-- HEK293T 38GB RNA002 预检：`experiments/hek293t_preflight/preflight_report.md/.json`；尚未下载 raw archive，先验证上游工具链。
+- HEK293T 方向暂缓：预检缓存已删除，未下载 38GB raw archive；未来重启前需先验证上游工具链。
 
 ## 目录与数据
 

@@ -215,21 +215,11 @@ HepG2 当前支持的正式 claim：
 - k-mer segmentation：早期探索分支，当前不是主线
 - xPore HEK293T 和 RNA004 公开数据调查已完成；没有找到可直接使用的 processed m6Anet 特征，未下载大文件
 
-## HEK293T 数据预检（38GB 级别，尚未下载）
+## HEK293T 数据预检（暂缓，缓存已删除）
 
-本次只检索 ENA/SG-NEx metadata、核对了本地标签和运行环境，没有下载 38GB 原始 archive。报告：`work/segm6a/experiments/hek293t_preflight/preflight_report.md/.json`，脚本：`work/segm6a/analysis/preflight_hek293t.py`。
+按用户决定，HEK293T 暂不作为当前论文的必要实验。预检缓存目录 `work/segm6a/experiments/hek293t_preflight/` 已删除，没有下载 38GB raw archive；可选预检脚本 `work/segm6a/analysis/preflight_hek293t.py` 保留，未来需要时可重新查询元数据。
 
-- 目标文件：PRJEB40872 / `ERR4706307` / `HEK293T-WT-rep3.tar.gz`，36.34 GiB（39,015,373,223 bytes），格式 `OXFORDNANOPORE_NATIVE`，是该研究中较小的 HEK293T raw archive。
-- 配对 basecalled FASTQ：`ERR4706163` / `HEK293T-WT-rep3.fastq.gz`，0.53 GiB，513,668 reads，能用于对齐。
-- 化学体系：该数据是 2020/2021 xPore/SG-NEx 项目的 **RNA002 directRNA**，不是 RNA004；适合做独立细胞系验证，不等于跨 chemistry 验证。
-- 标签：本地 Supplementary Table 2 提供 75,369 个 HEK293T sites 的 `m6ACE`/`miCLIP` 二值列和 `modification_status`；Table 4 是其中 72,709 个 sites 的子集，含 Train/Val/Test：48,330 / 12,069 / 12,310，positive 分别为 3,381 / 864 / 713。
-- 坐标映射：用本地 hg38 GTF 映射 Table 4 后，70,865/72,709 sites 可映射到 transcript；4,958/4,958 positives 全部可映射；Train/Val/Test 的 transcript overlap 全部为 0。
-- 上游工具链：当前未安装 `minimap2`、`samtools`、`nanopolish`、`f5c`；WSL/Docker Desktop 存在但未启动。
-- 磁盘/内存：D: 盘约 133.1 GiB free，C: 盘 33.3 GiB free，RAM 13.7 GiB。38GB archive + 解压 Fast5 + eventalign 中间文件会明显压缩剩余空间，必须只用 D: 并规划清理。
-- raw archive 内部是否为单个 Fast5 文件列表尚未完全确认；ENA metadata 和文件名支持 native Fast5 tar 判断，但 HTTPS range probe 被服务器关闭，不能替代实际解压校验。
-- RNA004 备选：PRJEB82528 synthetic curlcake 约 2.8 GiB，是小型 RNA004 化学体系 sanity check，但不是 HEK293T 生物数据；PRJEB74238 的公开 RNA004 HEK293T raw archives 约 565GB/711GB，不适合当前环境。
-
-预检结论：**标签和配对 FASTQ 可行，但工具链尚未准备好，且磁盘/中间文件风险较高；先不下载 38GB。**
+已确认的边界：38GB 目标文件 `ERR4706307` 属于 PRJEB40872 的 HEK293T-WT-rep3，是 RNA002 directRNA，不是 RNA004；上游 `minimap2 / samtools / nanopolish / f5c` 当前未安装，D 盘 133.1 GiB free，磁盘和中间文件空间偏紧。若未来重启该方向，先用本地 136MB HCT116 Fast5 小 archive 验证工具链，再决定是否下载 38GB，并另行确认。
 
 ## 当前状态
 
@@ -237,19 +227,18 @@ HepG2 当前支持的正式 claim：
 - P0 数据审计、训练协议对齐 m6Anet baseline、完整消融、机制控制和参数匹配 baseline 已完成
 - P1 HepG2 matched 5-seed 和 natural-prevalence 分析已完成
 - 当前没有仍在运行的训练进程
-- HEK293T 38GB RNA002 数据预检已完成：标签和配对 FASTQ 可用，工具链尚未安装；未下载原始 archive
+- HEK293T 实验暂缓：预检缓存已删除，未下载 38GB raw archive
 - 按用户要求，论文、Word、Figure 暂不改动；只在用户明确授权后同步
 - 仍未使用原始 FAST5 长电流窗口
 
 ## 下一步
 
 1. 用户明确要求时，将项目最终结果同步到论文主表、消融表、HepG2 Results/Limitations、Figure 和 Word 稿
-2. 先用本地 136MB HCT116 Fast5 小 archive（`ERR9286494.tar.gz`）安装并验证 minimap2/samtools/nanopolish 或 f5c；验证通过后，再由用户确认是否下载 38GB HEK293T archive 和配对 FASTQ
-3. 若目标是真正的 RNA004 跨 chemistry 验证，另行评估 2.8 GiB curlcake 技术 sanity check；565GB/711GB HEK293T RNA004 raw archive 当前不采用
-4. 若继续提升论文层次，寻找真正独立的第二数据集或跨 chemistry processed 数据；下载前确认文件大小和格式
-5. 若需要更严格的 normalization 泄漏控制，增加 train-only normalization sensitivity 实验；当前主实验继续使用 m6Anet 官方共享 factors
-6. 原始 FAST5/eventalign 方向仅在主线论文定型后再评估
-7. 每次确定最终配置或项目文档后及时 Git commit
+2. HEK293T 方向暂缓：不下载 38GB raw archive；只有用户重启该方向时才先安装和验证上游工具链
+3. 若继续提升论文层次，寻找真正独立的第二数据集或跨 chemistry processed 数据；下载前确认文件大小和格式
+4. 若需要更严格的 normalization 泄漏控制，增加 train-only normalization sensitivity 实验；当前主实验继续使用 m6Anet 官方共享 factors
+5. 原始 FAST5/eventalign 方向仅在主线论文定型后再评估
+6. 每次确定最终配置或项目文档后及时 Git commit
 
 ## 已清理内容
 
