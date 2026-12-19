@@ -115,6 +115,7 @@ def main():
     parser.add_argument("--eval-views", type=int, default=None)
     parser.add_argument("--save-dir", default=None)
     parser.add_argument("--balanced-sampler", action="store_true")
+    parser.add_argument("--skip-diagnostics", action="store_true")
     args = parser.parse_args()
 
     cfg = load_config(args.config)
@@ -298,7 +299,7 @@ def main():
     checkpoint = torch.load(save_dir / "best_model.pt", map_location=device, weights_only=False)
     model.load_state_dict(checkpoint["model_state"])
     test_metrics, test_probs, test_labels = evaluate(model, loaders["Test"], device, criterion, threshold=checkpoint["val_metrics"]["threshold"])
-    diag = diagnostic_stats(model, loaders["Test"], device)
+    diag = {} if args.skip_diagnostics else diagnostic_stats(model, loaders["Test"], device)
     summary = {
         "model": "ContextResidualMILModel",
         "best_epoch": int(checkpoint["epoch"]),

@@ -13,6 +13,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score, accuracy_sco
 from torch.utils.data import DataLoader
 
 from datasets import CachedHCT116BagDataset
+from datasets.cached_hct116_dataset import _worker_init_fn
 from models import FixedWindowMILModel
 
 
@@ -129,8 +130,16 @@ def main():
         sample_mode="random", seed=cfg["seed"], deterministic_views=True,
         normalize=True, norm_path=cfg["norm_path"],
     )
-    train_loader = DataLoader(train_ds, batch_size=cfg["batch_size"], shuffle=True, num_workers=cfg["num_workers"], pin_memory=torch.cuda.is_available())
-    val_loader = DataLoader(val_ds, batch_size=cfg["batch_size"], shuffle=False, num_workers=cfg["num_workers"], pin_memory=torch.cuda.is_available())
+    train_loader = DataLoader(
+        train_ds, batch_size=cfg["batch_size"], shuffle=True, num_workers=cfg["num_workers"],
+        pin_memory=torch.cuda.is_available(), worker_init_fn=_worker_init_fn,
+        persistent_workers=cfg["num_workers"] > 0,
+    )
+    val_loader = DataLoader(
+        val_ds, batch_size=cfg["batch_size"], shuffle=False, num_workers=cfg["num_workers"],
+        pin_memory=torch.cuda.is_available(), worker_init_fn=_worker_init_fn,
+        persistent_workers=cfg["num_workers"] > 0,
+    )
     test_loader = DataLoader(test_ds, batch_size=cfg["batch_size"], shuffle=False, num_workers=0, pin_memory=torch.cuda.is_available())
 
     print({"Train": len(train_ds), "Val": len(val_ds), "Test": len(test_ds)}, flush=True)

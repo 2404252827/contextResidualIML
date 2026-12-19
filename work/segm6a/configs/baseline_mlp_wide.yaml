@@ -1,0 +1,17 @@
+data_dir: D:/Program_projects/m6Anet/data/public/m6Anet/HCT116_full_labelled
+batch_size: 256
+num_workers: 4
+epochs: 5
+lr: 0.001
+weight_decay: 0.0001
+seed: 42
+max_reads: 20
+min_reads: 20
+sample_mode: strided
+hidden_dim: 522
+dropout: 0.2
+patience: 5
+encoder_type: mlp
+use_pos_weight: true
+cache_dir: D:/Program_projects/m6Anet/work/segm6a/cache/hct116_full
+norm_path: C:/Users/86157/miniconda3/envs/torch_env/Lib/site-packages/m6anet/model/norm_factors/norm_dict.joblib

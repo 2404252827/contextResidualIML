@@ -31,6 +31,37 @@ def infer_fixed(model, dataset, device, batch_size=512):
     return np.concatenate(probs, axis=0), np.concatenate(labels, axis=0), np.concatenate(n_reads, axis=0)
 
 
+def infer_many_fixed(models, dataset, device, batch_size=512, num_workers=4):
+    loader = DataLoader(
+        dataset,
+        batch_size=batch_size,
+        shuffle=False,
+        num_workers=num_workers,
+        pin_memory=torch.cuda.is_available(),
+    )
+    probs = [[] for _ in models]
+    labels, n_reads = [], []
+    for model in models:
+        model.eval()
+    with torch.no_grad():
+        for batch in loader:
+            x = batch["features"].to(device)
+            b, v, r, d = x.shape
+            flat_x = x.reshape(b * v, r, d)
+            for index, model in enumerate(models):
+                out = model(flat_x)
+                probs[index].append(
+                    out["site_probs"].reshape(b, v).detach().cpu().numpy()
+                )
+            labels.append(batch["label"].numpy())
+            n_reads.append(batch["n_reads"].numpy())
+    return (
+        [np.concatenate(parts, axis=0) for parts in probs],
+        np.concatenate(labels, axis=0),
+        np.concatenate(n_reads, axis=0),
+    )
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--checkpoints", required=True, help="Comma-separated checkpoints")
@@ -70,15 +101,12 @@ def main():
             n_views=args.n_views, sample_mode="random", seed=seed,
             deterministic_views=True, normalize=True, norm_path=cfg["norm_path"],
         )
-        val_probs = []
-        test_probs = []
-        val_y = test_y = test_n = None
-        for model in models:
-            vp, vy, _ = infer_fixed(model, val_ds, device, args.batch_size)
-            tp, ty, tn = infer_fixed(model, test_ds, device, args.batch_size)
-            val_probs.append(vp)
-            test_probs.append(tp)
-            val_y, test_y, test_n = vy, ty, tn
+        val_probs, val_y, _ = infer_many_fixed(
+            models, val_ds, device, args.batch_size
+        )
+        test_probs, test_y, test_n = infer_many_fixed(
+            models, test_ds, device, args.batch_size
+        )
 
         val_ens = np.mean(np.stack(val_probs, axis=0), axis=0)
         test_ens = np.mean(np.stack(test_probs, axis=0), axis=0)
