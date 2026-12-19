@@ -22,8 +22,13 @@ ContextResidualMIL 是在 m6Anet read-level MIL 框架上的扩展，而不是�
 - `evaluate_context_ensemble.py`：多模型、多视角 ensemble 评估
 - `run_final_ablation.ps1`：最终 5-seed 主模型和消融实验
 - `summarize_final_ablation.py`：最终消融汇总与配对 bootstrap
+- `train_baselines_cached.py`：5-seed 缓存 baseline 训练
+- `evaluate_baseline_ensemble.py`：5-model × 5-view baseline ensemble 评估
+- `evaluate_official_m6anet_reference.py`：官方 m6Anet 同协议参考与 paired bootstrap
+- `build_paper_statistics.py`：统一主表、coverage 分层与校准汇总
+- `run_baselines_cached_5seed.ps1`：MLP/CNN 5-seed cached baseline 一键脚本
 - `run_v1_multiseed.ps1`：早期多 seed 运行脚本
-- `run_baselines.ps1`：固定窗口 baseline 运行脚本
+- `run_baselines.ps1`：早期单 seed/strided baseline 运行脚本（历史对照）
 
 模型输入为每个 site 的 20 条 read、3 位置 × 3 统计量归一化特征，经过 m6Anet-compatible read branch、soft segmentation、read-context Transformer、multi-pooling 和残差修正后输出 site-level 概率。
 
@@ -51,15 +56,48 @@ ContextResidualMIL 是在 m6Anet read-level MIL 框架上的扩展，而不是�
 | w/o Transformer | 0.9349 ± 0.0010 | 0.5237 ± 0.0047 |
 | w/o consistency | 0.9375 ± 0.0008 | 0.5283 ± 0.0027 |
 
+## 论文级主表与统计
+
+脚本：`build_paper_statistics.py`、`evaluate_official_m6anet_reference.py`
+
+结果目录：`experiments/final_analysis/`
+
+- `official_m6anet_reference.json/.npz`：官方 m6Anet `avg_loss` 在相同 5-view 协议下的参考结果，以及 final seed-42 ensemble 与 m6Anet 的 paired bootstrap
+- `paper_statistics.json`：完整统计（主表、消融、bootstrap、coverage、校准）
+- `paper_statistics.md`：可读汇总表
+
+统一协议：同一 HCT116 Test split（17,559 sites，734 positive）；m6Anet 为 1 model × 5 views，MLP/CNN 与 ContextResidualMIL 为 5-seed × 5-view ensemble；ensemble 列在 3 个评估 view seed（42、123、2024）上汇总。5-seed 方法的单模型列为 5 个训练 seed 的 mean ± s.d.，m6Anet 单模型/ensemble 列与所有 ensemble 列为 3 个评估 view seed 的 mean ± s.d.。
+
+| 方法 | 单模型 ROC | 单模型 PR | Ensemble ROC | Ensemble PR | Ensemble F1 | Ensemble MCC |
+|---|---:|---:|---:|---:|---:|---:|
+| m6Anet（官方 `avg_loss`） | 0.9198 ± 0.0007 | 0.4833 ± 0.0040 | 0.9198 ± 0.0007 | 0.4833 ± 0.0040 | 0.5177 ± 0.0054 | 0.4963 ± 0.0059 |
+| Fixed-window MLP MIL | 0.8257 ± 0.0050 | 0.3000 ± 0.0087 | 0.8251 ± 0.0010 | 0.3032 ± 0.0030 | 0.3659 ± 0.0078 | 0.3411 ± 0.0045 |
+| Fixed-window CNN MIL | 0.8382 ± 0.0008 | 0.2909 ± 0.0049 | 0.8385 ± 0.0014 | 0.2935 ± 0.0041 | 0.3548 ± 0.0042 | 0.3259 ± 0.0041 |
+| **ContextResidualMIL (final)** | **0.9300 ± 0.0022** | **0.5123 ± 0.0061** | **0.9379 ± 0.0008** | **0.5306 ± 0.0022** | **0.5504 ± 0.0127** | **0.5315 ± 0.0124** |
+
+Paired bootstrap（final vs m6Anet，seed 42，1,000 次）：ΔPR = +0.0492，95% CI [+0.0309, +0.0674]，P(ΔPR>0) = 1.000；ΔROC = +0.0178，95% CI [+0.0129, +0.0237]。
+
+Coverage-stratified 与校准结果见 `experiments/final_analysis/paper_statistics.md`：final 在 4 个 coverage 层的 PR 均高于 m6Anet；final Brier 0.0717 / ECE 0.1450，m6Anet 0.0813 / 0.1666。
+
 ## 固定窗口 baseline
 
+当前论文主表使用 5-seed cached 协议：
+
 - `models/baseline_fixed_window.py`
-- `train_baselines.py`
+- `train_baselines_cached.py`
+- `evaluate_baseline_ensemble.py`
 - `configs/baseline_mlp.yaml`
 - `configs/baseline_cnn.yaml`
-- `run_baselines.ps1`
+- `run_baselines_cached_5seed.ps1`
 
-结果位于 `experiments/baseline_mlp/` 和 `experiments/baseline_cnn/`。
+结果位于 `experiments/baseline_mlp_cached_5seed/` 和 `experiments/baseline_cnn_cached_5seed/`。协议为 seeds 42–46、每模型 5 epochs、同一 HCT116 cache 和 Test split、随机 20-read view、5-model × 5-view ensemble、3 个评估 view seed。
+
+| 模型 | 单模型 ROC | 单模型 PR | Ensemble ROC | Ensemble PR | Ensemble F1 | Ensemble MCC |
+|---|---:|---:|---:|---:|---:|---:|
+| Fixed-window MLP MIL | 0.8257 ± 0.0050 | 0.3000 ± 0.0087 | 0.8251 ± 0.0010 | 0.3032 ± 0.0030 | 0.3659 ± 0.0078 | 0.3411 ± 0.0045 |
+| Fixed-window CNN MIL | 0.8382 ± 0.0008 | 0.2909 ± 0.0049 | 0.8385 ± 0.0014 | 0.2935 ± 0.0041 | 0.3548 ± 0.0042 | 0.3259 ± 0.0041 |
+
+早期 `experiments/baseline_mlp/` 和 `experiments/baseline_cnn/` 是单 seed + strided sampling 的历史结果，仅作历史对照，不进入论文主表。
 
 ## k-mer 探索分支
 
@@ -152,3 +190,4 @@ D:/Program_projects/m6Anet/work/segm6a/cache/hepg2_gse121942_matched
 - 所有比较使用相同 HCT116 数据划分和评价脚本；
 - 最终模型直接使用归一化特征，不再增加额外特征裁剪；
 - 最终实验矩阵以 `PROJECT_STATE.md` 中的结果和下一步计划为准。
+- 论文图表按用户要求暂缓；先用 `experiments/final_analysis/paper_statistics.md` 定稿主表和论文文字口径。

@@ -13,3 +13,5 @@ dropout: 0.2
 patience: 5
 encoder_type: cnn
 use_pos_weight: true
+cache_dir: D:/Program_projects/m6Anet/work/segm6a/cache/hct116_full
+norm_path: C:/Users/86157/miniconda3/envs/torch_env/Lib/site-packages/m6anet/model/norm_factors/norm_dict.joblib

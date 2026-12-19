@@ -86,19 +86,28 @@ ContextResidualMIL 是在 m6Anet read-level MIL 框架上的 context-aware 扩�
 
 缓存目录：`work\segm6a\cache\hct116_full`，约 383 MB。每个 site 最多采样 20 条 read，输入特征形状为 `[B, 20, 9]`。
 
-### 3. 固定窗口 MIL baseline
+### 3. 固定窗口 MIL baseline（5-seed 同协议）
 
 代码：
 
 - `work\segm6a\models\baseline_fixed_window.py`
-- `work\segm6a\train_baselines.py`
-- `work\segm6a\run_baselines.ps1`
+- `work\segm6a\train_baselines_cached.py`
+- `work\segm6a\evaluate_baseline_ensemble.py`
+- `work\segm6a\run_baselines_cached_5seed.ps1`
 
-| 模型 | Test ROC AUC | Test PR AUC | F1 | MCC |
-|---|---:|---:|---:|---:|
-| m6Anet（`avg_loss` checkpoint） | 0.9067 | 0.4701 | - | - |
-| 固定窗口 MLP MIL | 0.7606 | 0.2445 | 0.3178 | 0.2866 |
-| 固定窗口 1D CNN MIL | 0.8455 | 0.3562 | 0.3936 | 0.3778 |
+当前论文用结果使用与主模型一致的缓存数据和评估协议：seeds 42–46，每个模型训练 5 epochs，随机 20-read view，5 个 checkpoint × 5 个 view 做概率平均，在 3 个评估 view seed（42、123、2024）上汇总；所有方法使用同一 HCT116 Test split。
+
+结果目录：
+
+- `work\segm6a\experiments\baseline_mlp_cached_5seed\`
+- `work\segm6a\experiments\baseline_cnn_cached_5seed\`
+
+| 模型 | 单模型 ROC | 单模型 PR | Ensemble ROC | Ensemble PR | Ensemble F1 | Ensemble MCC |
+|---|---:|---:|---:|---:|---:|---:|
+| Fixed-window MLP MIL | 0.8257 ± 0.0050 | 0.3000 ± 0.0087 | 0.8251 ± 0.0010 | 0.3032 ± 0.0030 | 0.3659 ± 0.0078 | 0.3411 ± 0.0045 |
+| Fixed-window CNN MIL | 0.8382 ± 0.0008 | 0.2909 ± 0.0049 | 0.8385 ± 0.0014 | 0.2935 ± 0.0041 | 0.3548 ± 0.0042 | 0.3259 ± 0.0041 |
+
+早期 `work\segm6a\experiments\baseline_mlp\`、`baseline_cnn\` 是单 seed + strided sampling 的历史结果（MLP ROC 0.7606 / PR 0.2445；CNN ROC 0.8455 / PR 0.3562），协议与当前主实验不一致，仅作历史对照，不进入论文主表。
 
 ### 4. 正式主模型：ContextResidualMIL
 
@@ -153,6 +162,7 @@ site bag [B, 20, 9]
 
 - ROC AUC：0.9379 vs 0.9198，**+0.0181**
 - PR AUC：0.5306 vs 0.4833，**+0.0473**，相对提升约 **9.8%**
+- Paired bootstrap（seed-42 ensemble 预测，1,000 次）：ΔPR = **+0.0492**，95% CI **[+0.0309, +0.0674]**，P(ΔPR>0) = **1.000**；ΔROC = **+0.0178**，95% CI **[+0.0129, +0.0237]**
 
 ### 6. 最终论文级消融（5 seeds）
 
@@ -176,7 +186,60 @@ site bag [B, 20, 9]
 3. Consistency 有较小但方向稳定的正贡献：去掉后 ensemble PR 下降 0.0023，bootstrap CI 完全小于 0。
 4. 所有变体的最优 checkpoint 都出现在 epoch ≤ 5，平均最优 epoch 为 3.4。
 
-### 7. k-mer segmentation 探索
+### 7. 论文级主表、统计与补充分析（2026-12-19）
+
+汇总脚本：`work\segm6a\build_paper_statistics.py`
+
+输出：
+
+- `work\segm6a\experiments\final_analysis\official_m6anet_reference.json`
+- `work\segm6a\experiments\final_analysis\official_m6anet_reference.npz`
+- `work\segm6a\experiments\final_analysis\paper_statistics.json`
+- `work\segm6a\experiments\final_analysis\paper_statistics.md`
+
+#### 统一主表
+
+m6Anet 使用官方 50 epoch 复现的 `avg_loss` checkpoint（1 个模型 × 5 个 view）；固定窗口 MLP/CNN 与 ContextResidualMIL 使用 5 个训练 seed × 5 个 view。所有方法均在同一 HCT116 Test split（17,559 sites，734 positive）上评估。5-seed 方法的单模型列为 5 个训练 seed 的 mean ± s.d.；m6Anet 单模型/ensemble 列及所有 ensemble 列为 3 个评估 view seed 的 mean ± s.d.。阈值指标使用验证集选择的阈值。
+
+| 方法 | 单模型 ROC | 单模型 PR | Ensemble ROC | Ensemble PR | Ensemble Precision | Ensemble Recall | Ensemble F1 | Ensemble MCC |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| m6Anet（官方 `avg_loss`） | 0.9198 ± 0.0007 | 0.4833 ± 0.0040 | 0.9198 ± 0.0007 | 0.4833 ± 0.0040 | 0.5054 ± 0.0157 | 0.5309 ± 0.0097 | 0.5177 ± 0.0054 | 0.4963 ± 0.0059 |
+| Fixed-window MLP MIL | 0.8257 ± 0.0050 | 0.3000 ± 0.0087 | 0.8251 ± 0.0010 | 0.3032 ± 0.0030 | 0.3874 ± 0.0265 | 0.3497 ± 0.0341 | 0.3659 ± 0.0078 | 0.3411 ± 0.0045 |
+| Fixed-window CNN MIL | 0.8382 ± 0.0008 | 0.2909 ± 0.0049 | 0.8385 ± 0.0014 | 0.2935 ± 0.0041 | 0.3439 ± 0.0034 | 0.3665 ± 0.0098 | 0.3548 ± 0.0042 | 0.3259 ± 0.0041 |
+| **ContextResidualMIL (final)** | **0.9300 ± 0.0022** | **0.5123 ± 0.0061** | **0.9379 ± 0.0008** | **0.5306 ± 0.0022** | **0.5584 ± 0.0116** | **0.5441 ± 0.0366** | **0.5504 ± 0.0127** | **0.5315 ± 0.0124** |
+
+#### Paired bootstrap（final vs m6Anet）
+
+基于 seed-42 ensemble 预测、1,000 次配对 bootstrap：
+
+- ΔROC = +0.0178，95% CI [+0.0129, +0.0237]，P(ΔROC>0) = 1.000
+- ΔPR = +0.0492，95% CI [+0.0309, +0.0674]，P(ΔPR>0) = 1.000
+
+#### Coverage-stratified 分析
+
+按每个位点的有效 read 数分 4 层（final vs m6Anet）：
+
+| Coverage | Sites | Pos | final ROC / PR | m6Anet ROC / PR |
+|---|---:|---:|---:|---:|
+| 20–49 | 7,783 | 328 | 0.9523 / 0.5594 | 0.9380 / 0.5163 |
+| 50–99 | 5,375 | 193 | 0.9346 / 0.5211 | 0.9117 / 0.4589 |
+| 100–199 | 2,481 | 146 | 0.9297 / 0.5553 | 0.9076 / 0.5019 |
+| 200+ | 1,920 | 67 | 0.9023 / 0.5681 | 0.8852 / 0.5024 |
+
+每个 coverage 层中 final 的 PR 均高于 m6Anet；完整 MLP/CNN 分层结果见 `paper_statistics.md`。
+
+#### 校准分析（10 bins）
+
+| 方法 | Brier | ECE |
+|---|---:|---:|
+| ContextResidualMIL (final) | 0.0717 | 0.1450 |
+| m6Anet | 0.0813 | 0.1666 |
+| Fixed-window MLP MIL | 0.1292 | 0.2728 |
+| Fixed-window CNN MIL | 0.1310 | 0.2879 |
+
+说明：coverage 与校准目前基于各方法 seed-42 ensemble 的 test 概率计算；论文正文使用时应保持与主表一致的 seed 口径。
+
+### 8. k-mer segmentation 探索
 
 - 代码：`work\segm6a\models\kmer_segmentation_mil.py`、`work\segm6a\train_kmer_segmentation.py`
 - `kmer_segmentation_smoke`：1 epoch，Test ROC AUC 0.9005，Test PR AUC 0.4270
@@ -184,7 +247,7 @@ site bag [B, 20, 9]
 
 该方向目前为探索性分支，不是当前主线。
 
-### 8. HepG2 外部验证（零样本跨细胞系）
+### 9. HepG2 外部验证（零样本跨细胞系）
 
 评估对象：最终 5 个 `context_residual_final` checkpoint 与 m6Anet `avg_loss.pt`，均在 HCT116 上训练，**不在 HepG2 上微调**。每个模型 5 个 20-read view，3 个评估 view seed（42、123、2024），在 HepG2 GSE121942 Control matched 集（4,116 sites，686 positive）上比较：
 
@@ -208,7 +271,7 @@ site bag [B, 20, 9]
 - HEK293T/Arabidopsis 标签表：未采用，已删除。
 - m6A-Atlas 相对甲基化表：未使用，已删除；仅保留基础位点表和坐标转换链文件。
 
-### 9. m6ACE/miCLIP 与 RNA004 公开数据排查（2026-12-19）
+### 10. m6ACE/miCLIP 与 RNA004 公开数据排查（2026-12-19）
 
 为寻找与 m6ACE-seq、miCLIP、RNA004 对应的可用外部数据，完成了公开来源与文件大小调查：
 
@@ -218,7 +281,7 @@ site bag [B, 20, 9]
 
 结论：当前没有找到能直接运行 `ContextResidualMIL` 的 m6ACE-seq/miCLIP/RNA004 processed 特征数据。后续若继续，应优先寻找公开的 `eventalign.txt` 或已处理好的 m6Anet 特征；在用户确认前不下载新的数据。
 
-### 10. HepG2 域内训练 pilot（2026-12-19）
+### 11. HepG2 域内训练 pilot（2026-12-19）
 
 为区分“零样本域偏移”和“模型不能在第二套数据上学习”，使用已有 HepG2 数据做了一个 1-seed pilot（不下载新数据）：
 
@@ -249,23 +312,22 @@ site bag [B, 20, 9]
 
 ## 当前状态
 
-- 正式 m6Anet 复现、固定窗口 baseline 和 ContextResidualMIL 主模型均已完成
+- 正式 m6Anet 复现、5-seed 同协议固定窗口 baseline 和 ContextResidualMIL 主模型均已完成
 - 最终 5-seed 主实验和论文级一因子消融已完成
 - HCT116 内部最终主模型 ensemble：ROC AUC 0.9379，PR AUC 0.5306
+- 统一主表、paired bootstrap、F1/MCC/Precision/Recall 阈值指标、coverage-stratified 与 Brier/ECE 校准分析已完成，汇总位于 `work\segm6a\experiments\final_analysis\paper_statistics.md`
 - HepG2 零样本外部验证已完成：ensemble ROC 0.5374 / PR 0.1808，m6Anet ROC 0.5310 / PR 0.1807，跨细胞系泛化效果较弱
 - m6ACE/miCLIP 与 RNA004 数据调查已完成：xPore HEK293T 数据不兼容并已删除；未找到可直接使用的 processed 特征
 - HepG2 域内训练 pilot 已完成：1 seed 下 ContextResidualMIL 0.6557 ROC / 0.2615 PR，m6Anet 0.5561 / 0.2164，呈现初步正向信号但样本量小
 - 当前没有仍在运行的训练进程
 - 还没有使用原始 FAST5 长电流窗口
+- 按用户要求，论文图表暂缓，先整理主表与文字
 
 ## 下一步
 
-1. 基于 HepG2 pilot 的初步正向信号，决定是否扩展到 3–5 seeds / 更长统一训练预算；若扩展，继续使用 transcript-level split 与同一评估协议
-2. 如果不再扩展外部验证，就把 HepG2 零样本负结果和域内 pilot 一起写入论文的 limitation / exploratory analysis
-3. 为 m6ACE/miCLIP/RNA004 寻找可直接使用的 eventalign 或 processed m6Anet 特征；xPore 的 gene-level data.json 不兼容，HEK293T raw Fast5（约 38 GB）暂不下载
-3. 如果继续外部验证，优先寻找 HEK293T GLORI/m6ACE/miCLIP 的 eventalign 或公开 processed 特征；下载前先确认文件大小和格式
-3. 基于 `experiments\final_ablation\summary.*` 整理论文主表和消融表
-4. 补充 coverage-stratified、F1/MCC 和校准分析（如论文需要）
-5. 生成最终图表和论文方法部分文字
-6. 每次确定最终配置和实验后及时做 Git commit，保持代码、配置和文档同步
-7. 根据最终结果决定是否升级到原始 FAST5 长信号方向
+1. 进入论文 Methods / Results 撰写：以 `work\segm6a\experiments\final_analysis\paper_statistics.md` 和 `work\segm6a\experiments\final_ablation\summary.md` 为数据底稿，先写主表、消融、paired bootstrap、coverage 与校准。
+2. 将 HepG2 零样本负结果和 1-seed 域内 pilot 写入 limitation / exploratory analysis；若决定加强外部验证，再扩展到 3–5 seeds 并统一训练预算。
+3. 如继续 m6ACE/miCLIP/RNA004 方向，先寻找可直接使用的 eventalign 或 processed m6Anet 特征；下载前确认文件大小和格式。
+4. 图表暂缓；等主表口径和论文文字定稿后再统一生成。
+5. 每次确定最终配置、实验或论文底稿后及时做 Git commit，保持代码、配置和文档同步。
+6. 原始 FAST5 长信号方向仅在主线论文定型后再评估是否升级。
