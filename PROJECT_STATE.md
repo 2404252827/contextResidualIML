@@ -208,6 +208,16 @@ site bag [B, 20, 9]
 - HEK293T/Arabidopsis 标签表：未采用，已删除。
 - m6A-Atlas 相对甲基化表：未使用，已删除；仅保留基础位点表和坐标转换链文件。
 
+### 9. m6ACE/miCLIP 与 RNA004 公开数据排查（2026-12-19）
+
+为寻找与 m6ACE-seq、miCLIP、RNA004 对应的可用外部数据，完成了公开来源与文件大小调查：
+
+- **xPore HEK293T 最小数据（不兼容，已删除）**：下载并检查 `HEK293T-WT-rep3.tar.gz`（707,471,007 bytes，MD5 校验通过）和 `m6ACE-Seq.csv`（3,321,936 bytes）。tar 内只有 xPore 自己的 `data.json`、`eventalign.index`、`data.index`、`data.readcount`、`data.log`；xPore `data.json` 是 **gene-level（ENSG）+ genomic position + 每个 read 仅一个 event mean** 的格式，不包含 `eventalign.txt`，也不包含 m6Anet 所需的 transcript-level 9 维特征（3 positions × mean/std/dwell）。因此不能直接转为 `ContextResidualMIL` 输入，相关 707 MB 下载和提取文件已删除。
+- **RNA004**：SG-NEx/ENA `PRJEB40872` 的 HEK293T raw Fast5 最小 replicate 约 38 GB，不采用；ENA `PRJEB82528` 的 RNA004 curlcake 只有 m6A（503 MB）+ unmodified（230 MB）原始 basecalled Fast5，需额外预处理，当前没有可直接使用的 RNA004 m6Anet `data.json`；m6Anet v2.1 只提供 RNA004 模型权重，不附带特征数据；`PRJEB115320` 有相关研究描述但 ENA API 暂无公开 runs。
+- **m6ACE-seq / miCLIP**：本地已有 m6Anet 补充表 Table 2/4 的 HEK293T m6ACE、miCLIP 和 modification_status 标签，以及 m6A-Atlas 人类位点表；但缺少与这些标签匹配的 read-level 特征。xPore 记录中的 `m6ACE-Seq.csv` 可作标签源，但其 tar 数据无法提供 m6Anet 9 维特征。
+
+结论：当前没有找到能直接运行 `ContextResidualMIL` 的 m6ACE-seq/miCLIP/RNA004 processed 特征数据。后续若继续，应优先寻找公开的 `eventalign.txt` 或已处理好的 m6Anet 特征；在用户确认前不下载新的数据。
+
 ## 已移除的探索性内容
 
 - 早期独立的 3 位置 segmentation-aware 模型代码、配置、启动脚本和实验结果
@@ -222,13 +232,15 @@ site bag [B, 20, 9]
 - 最终 5-seed 主实验和论文级一因子消融已完成
 - HCT116 内部最终主模型 ensemble：ROC AUC 0.9379，PR AUC 0.5306
 - HepG2 零样本外部验证已完成：ensemble ROC 0.5374 / PR 0.1808，m6Anet ROC 0.5310 / PR 0.1807，跨细胞系泛化效果较弱
+- m6ACE/miCLIP 与 RNA004 数据调查已完成：xPore HEK293T 数据不兼容并已删除；未找到可直接使用的 processed 特征
 - 当前没有仍在运行的训练进程
 - 还没有使用原始 FAST5 长电流窗口
 
 ## 下一步
 
 1. 决定如何处理 HepG2 负结果：作为论文局限性如实报告，或在 HepG2 上做按 transcript 划分的微调/适配实验，并和同协议训练后的 m6Anet 比较
-2. 如果需要更干净的外部标签，优先寻找 HepG2 GLORI 等单碱基定量标签；m6A-Atlas 的抗体类 miCLIP 标签噪声较大
+2. 为 m6ACE/miCLIP/RNA004 寻找可直接使用的 eventalign 或 processed m6Anet 特征；xPore 的 gene-level data.json 不兼容，HEK293T raw Fast5（约 38 GB）暂不下载
+3. 如果继续外部验证，优先寻找 HEK293T GLORI/m6ACE/miCLIP 的 eventalign 或公开 processed 特征；下载前先确认文件大小和格式
 3. 基于 `experiments\final_ablation\summary.*` 整理论文主表和消融表
 4. 补充 coverage-stratified、F1/MCC 和校准分析（如论文需要）
 5. 生成最终图表和论文方法部分文字

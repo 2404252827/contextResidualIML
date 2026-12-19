@@ -98,6 +98,8 @@ HCT116 replicate 4 run 3 已删除，因为它只是同一细胞系、同一 che
 
 结论：同一评估代码在 HCT116 Test 上仍为 ROC 0.9370 / PR 0.5298，但在 HepG2 上两个模型都接近随机水平。当前模型没有表现出可靠的零样本跨细胞系泛化能力，这是需要在论文中如实说明的局限性。此前 GSE73405 标签路径因与特征无关联已放弃并清理。
 
+后续外部数据排查：xPore HEK293T 最小 tar 只包含 gene-level xPore `data.json`（每个 read 仅 event mean）和索引文件，没有 `eventalign.txt`，无法转换成 m6Anet 9 维特征，相关文件已删除。RNA004 目前只有较大的 raw Fast5 或需要预处理的 curlcake 数据，暂无可直接使用的 processed m6Anet 特征。
+
 ## 目录结构
 
 ```text
