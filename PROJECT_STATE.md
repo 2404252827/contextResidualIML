@@ -242,12 +242,12 @@ HepG2 当前支持的正式 claim：
 - 推理期鲁棒性补充实验已完成（read subsampling、Gaussian feature noise、flank dropout）；clean 条件与主表完全一致
 - 当前没有仍在运行的训练进程
 - HEK293T 实验暂缓：预检缓存已删除，未下载 38GB raw archive
-- 论文与 Word 暂不改动；图片已于 2026-12-20 按最终模型、最终消融、final_analysis、HepG2 5-seed 和鲁棒性结果重新生成/新增（Figure 1–5 + Supplementary Figure S1），图注同步至 `C:\Users\86157\Desktop\NCU作业\论文\图片\图注.md`
+- 中文 Word 已按最终结果全面修订（2026-12-20），含 Figure 1–5、Supplementary Figure S1 和 36 篇引文逐条核查；英文 Word 暂不改动。图片已于 2026-12-20 按最终模型、最终消融、final_analysis、HepG2 5-seed 和鲁棒性结果重新生成/新增，图注同步至 `C:\Users\86157\Desktop\NCU作业\论文\图片\图注.md`
 - 仍未使用原始 FAST5 长电流窗口
 
 ## 下一步
 
-1. 用户明确要求时，将项目最终结果同步到论文主表、消融表、HepG2 Results/Limitations、鲁棒性补充表和 Word 稿（图片已同步，含 Supplementary Figure S1）
+1. 用户明确要求时，将项目最终结果同步到英文 Word、投稿版主表/图表/正文及审稿回复；中文稿已全面修订（含 Figure 1–5、Supplementary Figure S1 和引文核查报告）
 2. HEK293T 方向暂缓：不下载 38GB raw archive；只有用户重启该方向时才先安装和验证上游工具链
 3. 若继续提升论文层次，寻找真正独立的第二数据集或跨 chemistry processed 数据；下载前确认文件大小和格式
 4. 若需要更严格的 normalization 泄漏控制，增加 train-only normalization sensitivity 实验；当前主实验继续使用 m6Anet 官方共享 factors

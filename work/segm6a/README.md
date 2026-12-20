@@ -156,6 +156,7 @@ segm6a/
 ├── datasets/       原始数据和缓存 DataLoader
 ├── analysis/       审计、匹配 baseline、自然 prevalence、机制控制、鲁棒性脚本
 ├── figures/        论文图脚本（Figure 1–5 + Supplementary Figure S1）
+├── paper_build/    中文 Word 构建、引文核查和质量检查脚本
 ├── cache/          数据缓存（Git 忽略）
 ├── experiments/    实验输出（Git 忽略）
 ├── final_model_manifest.json
@@ -176,4 +177,4 @@ segm6a/
 - 所有新模型代码放在 `work/segm6a/`；
 - 将 ContextResidualMIL 定位为 m6Anet 的 context-aware extension，不宣称完全独立发明；
 - 当前最终模型只保留无版本号的正式配置与结果路径；
-- 论文/Word 仅在未来明确授权时再同步；论文图片已按最终结果重新生成并新增 Supplementary Figure S1（鲁棒性）。
+- 中文 Word 已于 2026-12-20 全面修订；英文 Word 仅在未来明确授权时再同步；论文图片已按最终结果重新生成并新增 Supplementary Figure S1（鲁棒性）。

@@ -1,18 +1,19 @@
 # Paper Word builders
 
-This directory contains scripts that previously generated the Chinese and English Word drafts.
+This directory contains the source-of-truth builders for the Chinese Word manuscript and the citation/quality checks used for the 2026-12-20 revision.
 
-- `build_chinese_docx.py` builds the Chinese Word draft from the structured blocks in the script.
-  It reads references from `C:\Users\86157\Desktop\NCU作业\论文\参考文献\references.bib` and
-  figures from `C:\Users\86157\Desktop\NCU作业\论文\图片\png`.
-  Use `--output-name` to avoid overwriting a Word file that is currently open.
+- `build_chinese_docx.py` builds the Chinese Word draft from structured blocks. It reads references from `C:\Users\86157\Desktop\NCU作业\论文\参考文献\references.bib` and figures from `C:\Users\86157\Desktop\NCU作业\论文\图片\png`.
 - `build_docx_common.py` contains shared citation, table, figure and Word styling helpers.
-- `build_english_docx.py` is the historical LaTeX-to-Word converter. Its original
-  `main.tex` and `appendix.tex` inputs were removed at the user's request, so the current
-  English Word draft is updated directly rather than regenerated from LaTeX.
+- `audit_citations.py` verifies all 36 bibliography entries against live Europe PMC, arXiv, Semantic Scholar and Bing/ScienceDirect records; it writes `citation_audit.csv` here and `C:\Users\86157\Desktop\NCU作业\论文\参考文献\引文核查报告.md`.
+- `check_chinese_docx.py` validates the generated Chinese Word: figure/table/reference counts, key numbers against the frozen JSON artifacts, stale-number absence, and banned phrasing.
+- `build_english_docx.py` is the historical LaTeX-to-Word converter. Its original `main.tex` and `appendix.tex` inputs were removed at the user's request, so the English Word draft is not regenerated in this revision.
 
-Example:
+## Rebuild and validate
 
 ```powershell
-& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -u work\segm6a\paper_build\build_chinese_docx.py --output-name '论文初稿_中文_系统泛化更新.docx'
+& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\audit_citations.py
+& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_chinese_docx.py --output-name '论文初稿_中文_系统泛化更新.docx'
+& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_chinese_docx.py --docx 'C:\Users\86157\Desktop\NCU作业\论文\文章\论文初稿_中文_系统泛化更新.docx'
 ```
+
+The English Word file is intentionally not modified by these commands.
