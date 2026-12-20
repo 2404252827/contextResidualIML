@@ -20,6 +20,8 @@
   "external_validation_matched": "experiments/external_validation/hepg2_gse121942_control_matched.json",
   "hepg2_generalization": "experiments/hepg2_pilot/generalization_analysis.md",
   "hepg2_natural_prevalence": "experiments/hepg2_pilot/natural_prevalence_analysis.md",
+  "robustness_summary": "experiments/robustness/robustness_summary.json",
+  "robustness_figure": "figures/figS1_robustness.py",
   "hepg2_in_domain_config": "configs/hepg2_context_pilot.yaml",
   "hepg2_in_domain_checkpoints": [
     "experiments/hepg2_pilot/context_residual_seed42/best_model.pt",

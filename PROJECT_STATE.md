@@ -209,6 +209,19 @@ HepG2 当前支持的正式 claim：
 2. 在目标域内用有限 HepG2 数据训练后，ContextResidualMIL 的 ROC/PR 和 coverage 分层表现优于 m6Anet；
 3. HepG2 同时改变细胞系、测序 run 和标签 assay，不能宣称纯跨 chemistry 泛化，也不能把本 pilot 冒充为第二 chemistry 验证。
 
+## 推理期鲁棒性（补充实验）
+
+脚本：`work/segm6a/analysis/evaluate_robustness.py`（一键：`work/segm6a/run_robustness.ps1`）
+结果：`work/segm6a/experiments/robustness/robustness_summary.md/.json`、`robustness_metrics.csv`
+图：`work/segm6a/figures/figS1_robustness.py` → `C:\Users\86157\Desktop\NCU作业\论文\图片\{png,pdf,svg}\Figure_S1_robustness.*`
+
+协议：HCT116 Test（17,559 sites；734 positives），推理期扰动，不重训；阈值无关 ROC/PR AUC；3 个 view seeds（42、123、2024）；ContextResidualMIL 与 wide MLP 为 5-seed × 5-view ensemble，m6Anet 为 1-model × 5-view reference。Clean 条件与 `paper_statistics.json` 主表完全一致（三个方法差值均为 0）。
+
+- Read subsampling：PR AUC 20/15/10/5 reads = 0.5369 / 0.5368 / 0.5311 / 0.4999；5 reads 时 ROC/PR = 0.9236 / 0.4999，仍高于 20-read m6Anet（0.9198 / 0.4833）和 wide MLP（0.8627 / 0.3437）。
+- Gaussian feature noise：σ=0.05/0.10/0.20 时 PR AUC = 0.5369 / 0.5363 / 0.5360（clean 0.5369）；ROC AUC = 0.9390 / 0.9386 / 0.9380；对 σ≤0.20 的归一化特征噪声基本不敏感。
+- Flank dropout：p=0.10/0.25/0.50 时 PR AUC = 0.5333 / 0.5208 / 0.4995；在所有水平下保持最高。
+- 结论：ContextResidualMIL 在所有扰动水平下保持最高绝对性能；低 read 数与 flank 缺失下逐步下降但仍领先，σ≤0.20 的归一化特征噪声影响很小。相对降幅并非在所有条件下都小于 m6Anet（例如 5 reads 时 ΔPR -0.0370 vs m6Anet -0.0281），因此应表述为“绝对性能保持领先”，而不是“相对降幅更小”。
+
 ## 其他探索
 
 - 数据增强、更多 read、40-read 训练：`work/segm6a/experiments/extension_search/extension_summary.md`；未超过最终模型配置
@@ -226,14 +239,15 @@ HepG2 当前支持的正式 claim：
 - 最终 ContextResidualMIL 已冻结，配置、checkpoint、manifest 和分析产物均使用无版本号的正式路径
 - P0 数据审计、训练协议对齐 m6Anet baseline、完整消融、机制控制和参数匹配 baseline 已完成
 - P1 HepG2 matched 5-seed 和 natural-prevalence 分析已完成
+- 推理期鲁棒性补充实验已完成（read subsampling、Gaussian feature noise、flank dropout）；clean 条件与主表完全一致
 - 当前没有仍在运行的训练进程
 - HEK293T 实验暂缓：预检缓存已删除，未下载 38GB raw archive
-- 论文与 Word 暂不改动；图片已于 2026-12-20 按最终模型、最终消融、final_analysis 和 HepG2 5-seed 结果重新生成并覆盖旧图，图注同步至 `C:\Users\86157\Desktop\NCU作业\论文\图片\图注.md`
+- 论文与 Word 暂不改动；图片已于 2026-12-20 按最终模型、最终消融、final_analysis、HepG2 5-seed 和鲁棒性结果重新生成/新增（Figure 1–5 + Supplementary Figure S1），图注同步至 `C:\Users\86157\Desktop\NCU作业\论文\图片\图注.md`
 - 仍未使用原始 FAST5 长电流窗口
 
 ## 下一步
 
-1. 用户明确要求时，将项目最终结果同步到论文主表、消融表、HepG2 Results/Limitations 和 Word 稿（图片已同步）
+1. 用户明确要求时，将项目最终结果同步到论文主表、消融表、HepG2 Results/Limitations、鲁棒性补充表和 Word 稿（图片已同步，含 Supplementary Figure S1）
 2. HEK293T 方向暂缓：不下载 38GB raw archive；只有用户重启该方向时才先安装和验证上游工具链
 3. 若继续提升论文层次，寻找真正独立的第二数据集或跨 chemistry processed 数据；下载前确认文件大小和格式
 4. 若需要更严格的 normalization 泄漏控制，增加 train-only normalization sensitivity 实验；当前主实验继续使用 m6Anet 官方共享 factors

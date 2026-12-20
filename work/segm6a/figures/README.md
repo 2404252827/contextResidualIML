@@ -11,7 +11,8 @@ Scripts:
 - `fig4_coverage_calibration.py` — Figure 4: coverage-stratified ROC/PR for ContextResidualMIL versus m6Anet, plus reliability diagrams and Brier/ECE for all five methods.
 - `fig5_external_validation.py` — Figure 5: HepG2 systematic generalization analysis (full matched zero-shot, 5-seed zero-shot and 5-seed in-domain pilot).
 - `figure1_architecture/` — Figure 1: model overview schematic, including the 9-dimensional position-contrast branch (schematic-figure project; `figure/figure.js` plus `docs/`).
+- `figS1_robustness.py` — Supplementary Figure S1: inference-time robustness to read subsampling, Gaussian feature noise and flank dropout.
 
-Common style: Figure 2–5 use the `nature-figure-production` style module and the `scipilot-figure-skill` visual QA; Figure 1 uses the `schematic-figure` engine. All figures use a consistent semantic palette (ContextResidualMIL deep blue, m6Anet orange-red, fixed-window CNN teal, fixed-window MLP lavender, wide MLP muted purple).
+Common style: Figure 2–5 and Supplementary Figure S1 use the `nature-figure-production` style module and the `scipilot-figure-skill` visual QA; Figure 1 uses the `schematic-figure` engine. All figures use a consistent semantic palette (ContextResidualMIL deep blue, m6Anet orange-red, fixed-window CNN teal, fixed-window MLP lavender, wide MLP muted purple).
 
-All figures read the frozen final artifacts under `work/segm6a/experiments/final_model`, `final_ablation`, `final_analysis`, `external_validation`, and `hepg2_pilot`; no versioned v1/v2 paths are used.
+All figures read the frozen final artifacts under `work/segm6a/experiments/final_model`, `final_ablation`, `final_analysis`, `external_validation`, `hepg2_pilot`, and `robustness`; no versioned v1/v2 paths are used.

@@ -126,6 +126,19 @@ ContextResidualMIL 是 m6Anet read-level MIL 框架的 context-aware 扩展：�
 - In-domain：ContextResidualMIL = **0.6804 / 0.0084**；m6Anet = 0.5522 / 0.0036；ΔPR +0.0052（95% CI +0.0012 至 +0.0112），ΔROC +0.1282（95% CI +0.0622 至 +0.1942）
 - `negative_background` 并非实验验证阴性；0.28% prevalence 下 F1/MCC 阈值不稳定，因此本分析以 ROC/PR 为主
 
+## 推理期鲁棒性
+
+脚本：`analysis/evaluate_robustness.py`（一键：`run_robustness.ps1`）
+结果：`experiments/robustness/robustness_summary.md/.json`、`robustness_metrics.csv`
+图：`figures/figS1_robustness.py` → `C:\Users\86157\Desktop\NCU作业\论文\图片\{png,pdf,svg}\Figure_S1_robustness.*`
+
+协议：在冻结 HCT116 Test（17,559 sites；734 positives）上做推理期扰动，不重训、不微调；ROC/PR AUC 为阈值无关指标。评估 3 个 view seed（42、123、2024）；ContextResidualMIL 和 wide MLP 为 5-model × 5-view ensemble，m6Anet 为 1-model × 5-view reference。Clean 条件与 `paper_statistics.json` 主表数值完全一致（差值 0）。
+
+- Read subsampling（20→15→10→5 reads，取 20-read 随机 view 的嵌套 k 子集）：ContextResidualMIL PR AUC 0.5369 → 0.5368 → 0.5311 → 0.4999；5 reads 时 ROC/PR = 0.9236 / 0.4999，仍高于 20-read m6Anet（0.9198 / 0.4833）和 wide MLP（0.8627 / 0.3437）。
+- Gaussian feature noise（σ=0.05/0.10/0.20，归一化特征）：对 σ≤0.20 基本不敏感；ContextResidualMIL PR AUC 0.5369 → 0.5369 → 0.5363 → 0.5360，ROC AUC 0.9390 → 0.9390 → 0.9386 → 0.9380。
+- Flank dropout（p=0.10/0.25/0.50）：ContextResidualMIL PR AUC 0.5369 → 0.5333 → 0.5208 → 0.4995；在所有水平下保持最高。
+- 结论：ContextResidualMIL 在所有扰动水平下保持最高绝对性能；低 read 数和 flank 缺失下逐步下降但仍领先；σ≤0.20 的归一化特征噪声影响很小。相对降幅并非在所有条件下都小于 m6Anet（例如 5 reads 时 ΔPR 为 -0.0370 vs m6Anet -0.0281），论文应表述为“绝对性能保持领先”，而不是“相对降幅更小”。
+
 ## 其他探索分支
 
 - k-mer segmentation：`models/kmer_segmentation_mil.py`、`train_kmer_segmentation.py`、`configs/kmer_segmentation.yaml`、`run_kmer_segmentation.ps1`；当前不是主线。
@@ -141,7 +154,8 @@ segm6a/
 ├── configs/        最终模型、消融、baseline 和 HepG2 配置
 ├── models/         ContextResidualMIL、固定窗口 baseline 等模型
 ├── datasets/       原始数据和缓存 DataLoader
-├── analysis/       审计、匹配 baseline、自然 prevalence、机制控制脚本
+├── analysis/       审计、匹配 baseline、自然 prevalence、机制控制、鲁棒性脚本
+├── figures/        论文图脚本（Figure 1–5 + Supplementary Figure S1）
 ├── cache/          数据缓存（Git 忽略）
 ├── experiments/    实验输出（Git 忽略）
 ├── final_model_manifest.json
@@ -162,4 +176,4 @@ segm6a/
 - 所有新模型代码放在 `work/segm6a/`；
 - 将 ContextResidualMIL 定位为 m6Anet 的 context-aware extension，不宣称完全独立发明；
 - 当前最终模型只保留无版本号的正式配置与结果路径；
-- 按用户要求，论文/Word/Figure 仅在未来明确授权时再同步，当前只维护项目代码、实验和项目文档。
+- 论文/Word 仅在未来明确授权时再同步；论文图片已按最终结果重新生成并新增 Supplementary Figure S1（鲁棒性）。
