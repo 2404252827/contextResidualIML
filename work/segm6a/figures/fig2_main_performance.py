@@ -58,6 +58,17 @@ methods = [
         "zorder": 2,
     },
     {
+        "label": "Wide MLP (parameter-matched)",
+        "short": "Wide MLP",
+        "stats_key": "baseline_mlp_wide",
+        "npz": EXP / "baseline_mlp_wide_cached_5seed" / "ensemble_baseline_mlp_wide.npz",
+        "key": "ensemble_probs",
+        "color": "#B07AA1",
+        "ls": (0, (4, 1.2, 1, 1.2)),
+        "lw": 1.15,
+        "zorder": 2,
+    },
+    {
         "label": "ContextResidualMIL",
         "short": "ContextResidualMIL",
         "stats_key": "context_residual_final",
@@ -103,7 +114,7 @@ for m in methods:
 
 prevalence = float(y_ref.mean())
 
-fig, spec = new_figure("double", height_mm=118, caption_words=160)
+fig, spec = new_figure("double", height_mm=118, caption_words=200)
 gs = fig.add_gridspec(3, 2, height_ratios=[1.0, 0.62, 0.075], width_ratios=[1.0, 1.0])
 ax_a = fig.add_subplot(gs[0, 0])
 ax_b = fig.add_subplot(gs[0, 1])
@@ -156,7 +167,7 @@ def metric_table(ax, title, rows, x_left=0.54, x_right=0.97, y_top=0.95, row_h=0
 
 roc_rows = [(m["short"], m["roc_auc"], m["color"]) for m in sorted(methods, key=lambda d: d["roc_auc"], reverse=True)]
 ap_rows = [(m["short"], m["ap"], m["color"]) for m in sorted(methods, key=lambda d: d["ap"], reverse=True)]
-metric_table(ax_a, "AUROC", roc_rows, y_top=0.37)
+metric_table(ax_a, "AUROC", roc_rows, y_top=0.42)
 metric_table(ax_b, "Average precision", ap_rows, y_top=0.95)
 
 # panel c: F1 and MCC bars
@@ -188,7 +199,7 @@ ax_c.text(0.99, 0.96, "mean ± SD (n = 3 view seeds)", transform=ax_c.transAxes,
 
 handles = [Line2D([0], [0], color=m["color"], lw=m["lw"], ls=m["ls"]) for m in methods]
 labels = [m["label"] for m in methods]
-shared_legend(fig, handles=handles, labels=labels, ax=ax_leg, ncol=4)
+shared_legend(fig, handles=handles, labels=labels, ax=ax_leg, ncol=5)
 
 fig.get_layout_engine().set(h_pad=0.035, w_pad=0.075, rect=(0.012, 0.0, 0.985, 0.975))
 label_panels(fig, [ax_a, ax_b, ax_c], letters=["a", "b", "c"])

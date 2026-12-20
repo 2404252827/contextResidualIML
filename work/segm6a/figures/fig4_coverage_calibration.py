@@ -25,6 +25,7 @@ methods = [
     {"label": "m6Anet", "short": "m6Anet", "stats_key": "m6anet", "plot_key": "m6anet", "color": "#E64B35", "ls": "--", "marker": "s", "lw": 1.0},
     {"label": "Fixed-window MLP", "short": "MLP", "stats_key": "baseline_mlp", "plot_key": "baseline_mlp", "color": "#8491B4", "ls": ":", "marker": "^", "lw": 1.15},
     {"label": "Fixed-window CNN", "short": "CNN", "stats_key": "baseline_cnn", "plot_key": "baseline_cnn", "color": "#00A087", "ls": "-.", "marker": "D", "lw": 1.0},
+    {"label": "Wide MLP (parameter-matched)", "short": "Wide MLP", "stats_key": "baseline_mlp_wide", "plot_key": "baseline_mlp_wide", "color": "#B07AA1", "ls": (0, (4, 1.2, 1, 1.2)), "marker": "P", "lw": 1.05},
     {"label": "ContextResidualMIL", "short": "ContextResidualMIL", "stats_key": "context_residual_final", "plot_key": "final", "color": "#3C5488", "ls": "-", "marker": "o", "lw": 1.45},
 ]
 final_m = methods[-1]
@@ -121,7 +122,7 @@ handles = [Line2D([0], [0], color=m["color"], lw=m["lw"], ls=m["ls"],
                   marker=m["marker"], markersize=3.2, markerfacecolor=m["color"],
                   markeredgecolor="white", markeredgewidth=0.3) for m in methods]
 labels = [m["label"] for m in methods]
-shared_legend(fig, handles=handles, labels=labels, ax=ax_leg, ncol=4)
+shared_legend(fig, handles=handles, labels=labels, ax=ax_leg, ncol=5)
 
 fig.get_layout_engine().set(h_pad=0.04, w_pad=0.075, rect=(0.012, 0.0, 0.985, 0.97))
 label_panels(fig, [ax_a, ax_b, ax_c, ax_d], letters=["a", "b", "c", "d"])
