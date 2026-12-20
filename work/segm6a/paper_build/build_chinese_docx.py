@@ -1,5 +1,6 @@
 from pathlib import Path
 import argparse
+import re
 import sys
 
 parser = argparse.ArgumentParser()
@@ -11,6 +12,87 @@ from build_docx_common import ARTICLE_DIR, parse_bib, build_document
 
 entries = parse_bib(ARTICLE_DIR.parent / "参考文献" / "references.bib")
 blocks = []
+
+# Plain-text math tokens in the manuscript are normalized to $...$ LaTeX and
+# rendered as native Word OMML equations by build_docx_common.add_rich_text.
+MATH_MAP = {
+    "b = Σ_i a_i t̃_i": r"b = \sum_i a_i \tilde{t}_i",
+    "ECE = Σ_{b=1}^{10} (n_b / N) |p̄_b − f_b|": r"\mathrm{ECE} = \sum_{b=1}^{10} (n_b / N) |\bar{p}_b - f_b|",
+    "x_i ∈ R^9": r"x_i \in R^9",
+    "y ∈ {0,1}": r"y \in \{0,1\}",
+    "R = 20": r"R = 20",
+    "x_i^center": r"x_i^{\mathrm{center}}",
+    "x_i^left": r"x_i^{\mathrm{left}}",
+    "x_i^right": r"x_i^{\mathrm{right}}",
+    "p_i^base": r"p_i^{\mathrm{base}}",
+    "p̂^base": r"\hat{p}^{\mathrm{base}}",
+    "p̂^(1)": r"\hat{p}^{(1)}",
+    "p̂^(2)": r"\hat{p}^{(2)}",
+    "z_i^base": r"z_i^{\mathrm{base}}",
+    "z^base": r"z^{\mathrm{base}}",
+    "z_i^seg": r"z_i^{\mathrm{seg}}",
+    "z^seg": r"z^{\mathrm{seg}}",
+    "z_i^ctx": r"z_i^{\mathrm{ctx}}",
+    "z^ctx": r"z^{\mathrm{ctx}}",
+    "z^attn": r"z^{\mathrm{attn}}",
+    "h_i^base": r"h_i^{\mathrm{base}}",
+    "h_{i,p}": r"h_{i,p}",
+    "h_{i,q}": r"h_{i,q}",
+    "x_{i,p}": r"x_{i,p}",
+    "α_{i,p}": r"\alpha_{i,p}",
+    "α_i": r"\alpha_i",
+    "e_{k_i}": r"e_{k_i}",
+    "w_pos^T": r"w_{\mathrm{pos}}^{T}",
+    "W_g": r"W_g",
+    "W_s": r"W_s",
+    "w_a^T": r"w_a^{T}",
+    "g_ctx(t̃_i)": r"g_{\mathrm{ctx}}(\tilde{t}_i)",
+    "g_ctx": r"g_{\mathrm{ctx}}",
+    "t̃_i": r"\tilde{t}_i",
+    "u_p": r"u_p",
+    "s_i": r"s_i",
+    "g_i": r"g_i",
+    "e_i": r"e_i",
+    "e_j": r"e_j",
+    "a_i": r"a_i",
+    "top_k": r"\mathrm{top}_k",
+    "L_view": r"\mathcal{L}_{\mathrm{view}}",
+    "L_ens": r"\mathcal{L}_{\mathrm{ens}}",
+    "L_seg": r"\mathcal{L}_{\mathrm{seg}}",
+    "λ_seg": r"\lambda_{\mathrm{seg}}",
+    "λ_cons": r"\lambda_{\mathrm{cons}}",
+    "λ_reg": r"\lambda_{\mathrm{reg}}",
+    "||Δ||_2^2": r"\|\Delta\|_2^2",
+    "p̂": r"\hat{p}",
+    "x_i": r"x_i",
+    "c_i": r"c_i",
+    "k_i": r"k_i",
+    "t_i": r"t_i",
+    "R^9": r"R^9",
+    "R^8": r"R^8",
+    "ψ(·)": r"\psi(\cdot)",
+    "n_b": r"n_b",
+    "p̄_b": r"\bar{p}_b",
+    "f_b": r"f_b",
+}
+_MATH_KEYS = sorted(MATH_MAP, key=len, reverse=True)
+_MATH_RE = re.compile("|".join(re.escape(k) for k in _MATH_KEYS))
+
+
+def _replace_plain_math(segment: str) -> str:
+    return _MATH_RE.sub(lambda m: "$" + MATH_MAP[m.group(0)] + "$", segment)
+
+
+def normalize_math_text(text: str) -> str:
+    parts = re.split(r"(\$[^$]+\$)", str(text))
+    out = []
+    for part in parts:
+        if len(part) >= 2 and part.startswith("$") and part.endswith("$"):
+            out.append(part)
+        else:
+            out.append(_replace_plain_math(part))
+    return "".join(out)
+
 
 blocks += [
     ("title", "ContextResidualMIL：面向纳米孔直接 RNA m6A 检测的 m6Anet 上下文感知残差扩展", "初稿（作者与单位待补充）"),
@@ -40,51 +122,51 @@ blocks += [
 blocks += [
     ("h1", "3 方法"),
     ("h2", "3.1 概述"),
-    ("p", """ContextResidualMIL 作用于一个包含最多 R = 20 条 read 的 site bag。每条 read 由 9 维特征向量 x_i ∈ R^9 表示（左、中、右三个电流位置，每个位置由均值、标准差和 dwell time 概括）以及一个三位置 motif 标识 k_i。我们进一步从每条 read 的三个位置计算 9 维位置对比向量 c_i = [x_i^center − x_i^left, x_i^center − x_i^right, x_i^left − x_i^right]；c_i 与 x_i 一同进入 Transformer token，并在 site 级以 bag 均值和标准差的形式进入 residual calibration MLP。site 标签 y ∈ {0,1} 已知，但单条 read 的修饰状态未知。模型将 m6Anet 兼容的基础分支与上下文感知 read 表示、门控 attention pooling 和 residual calibration head 结合，输出 site 级概率 p̂（图1）。表1总结了本文使用的符号。"""),
+    ("p", """ContextResidualMIL 作用于一个包含最多 R = 20 条 read 的 site bag。每条 read 由 9 维特征向量 x_i ∈ R^9 表示（左、中、右三个电流位置，每个位置由均值、标准差和 dwell time 概括）以及一个三位置 motif 标识 k_i。我们进一步从每条 read 的三个位置计算 9 维位置对比向量 c_i（分别取 center−left、center−right 和 left−right 三个差值）；c_i 与 x_i 一同进入 Transformer token，并在 site 级以 bag 均值和标准差的形式进入 residual calibration MLP。site 标签 y ∈ {0,1} 已知，但单条 read 的修饰状态未知。模型将 m6Anet 兼容的基础分支与上下文感知 read 表示、门控 attention pooling 和 residual calibration head 结合，输出 site 级概率 p̂（图1）。表1总结了本文使用的符号。"""),
     ("figure", "Figure_1_architecture.png", "图1 ContextResidualMIL 总体结构。一个包含 20 条直接 RNA read 的 site bag（每条 read 有 9 维归一化特征，即三个位置 × 三个统计量）分别进入 m6Anet 兼容 read 分支、motif 感知的三位置 soft segmentation 分支和 9 维位置对比分支（center−left、center−right、left−right）。三个分支进入置换等变的 read-context Transformer；带门控的 attention pooling、多统计量 read 摘要、segmentation summary 以及 position-contrast 的 bag mean/std 与基础 noisy-OR site logit 一起输入 residual calibration MLP。最终 site logit 为基础 site logit 加残差 Δ；consistency 仅在训练时作为辅助正则，不进入推理路径。"),
     ("table", "表1 方法部分使用的符号说明。", ["符号", "含义"], [
-        ["B = {(x_i, k_i)}_{i=1}^{R}", "包含 R 条 read 的 site bag"],
-        ["x_i ∈ R^9", "第 i 条 read 的 9 维归一化电流特征"],
-        ["c_i ∈ R^9", "第 i 条 read 的 9 维位置对比特征"],
-        ["k_i ∈ {1,...,66}^3", "三个位置上的 motif 标识"],
-        ["y ∈ {0,1}", "site 级标签"],
-        ["z_i^base", "基础分支的 read logit"],
-        ["z^base", "noisy-OR 聚合后的基础 site logit"],
-        ["α_{i,p}", "第 i 条 read 在位置 p 的 soft segmentation 权重"],
-        ["z_i^seg", "segmentation 分支的 read logit"],
-        ["t_i", "read-context token"],
-        ["z_i^ctx", "context 分支的 read logit"],
-        ["a_i", "第 i 条 read 的门控 attention 权重"],
-        ["ψ(·)", "read logit 向量的排序统计摘要"],
-        ["Δ", "site 级残差修正"],
-        ["p̂", "最终 site 概率"],
-        ["λ_seg, λ_cons, λ_reg", "损失权重"],
+        [r"$B = \{(x_i, k_i)\}_{i=1}^{R}$", "包含 R 条 read 的 site bag"],
+        [r"$x_i \in R^9$", "第 i 条 read 的 9 维归一化电流特征"],
+        [r"$c_i \in R^9$", "第 i 条 read 的 9 维位置对比特征"],
+        [r"$k_i \in \{1,\ldots,66\}^3$", "三个位置上的 motif 标识"],
+        [r"$y \in \{0,1\}$", "site 级标签"],
+        [r"$z_i^{\mathrm{base}}$", "基础分支的 read logit"],
+        [r"$z^{\mathrm{base}}$", "noisy-OR 聚合后的基础 site logit"],
+        [r"$\alpha_{i,p}$", "第 i 条 read 在位置 p 的 soft segmentation 权重"],
+        [r"$z_i^{\mathrm{seg}}$", "segmentation 分支的 read logit"],
+        [r"$t_i$", "read-context token"],
+        [r"$z_i^{\mathrm{ctx}}$", "context 分支的 read logit"],
+        [r"$a_i$", "第 i 条 read 的门控 attention 权重"],
+        [r"$\psi(\cdot)$", "read logit 向量的排序统计摘要"],
+        [r"$\Delta$", "site 级残差修正"],
+        [r"$\hat{p}$", "最终 site 概率"],
+        [r"$\lambda_{\mathrm{seg}}, \lambda_{\mathrm{cons}}, \lambda_{\mathrm{reg}}$", "损失权重"],
     ], 8.5, [5.0, 11.5]),
     ("h2", "3.2 m6Anet 兼容的 read 分支"),
     ("p", """基础分支遵循 m6Anet 的输入和 read 编码约定 {c:hendra2022detection}。一个可学习的 motif embedding 将中心位置的 motif 标识映射为 2 维向量；该向量与 9 维 read 特征拼接，经过两层多层感知机（隐藏单元数分别为 150 和 32，第一层后接 batch normalization，激活函数为 ReLU）。得到的 base read logit z_i^base 被转换为 read 概率 p_i^base = σ(z_i^base)，并通过 noisy-OR 聚合："""),
-    ("eq", "p̂^base = 1 − ∏_{i=1}^{R} (1 − p_i^base),    z^base = logit(p̂^base)"),
+    ("eq", r"\hat{p}^{\mathrm{base}} = 1 - \prod_{i=1}^{R}\left(1 - p_i^{\mathrm{base}}\right), \quad z^{\mathrm{base}} = \operatorname{logit}\left(\hat{p}^{\mathrm{base}}\right)"),
     ("p", """基础分支同时提供 read 级证据表示和 site 级锚点。在最终配置中，该分支从随机初始化开始端到端训练，而不是从预训练的 m6Anet checkpoint 加载；residual calibration head 初始化为零，因此初始时最终 site logit 等于 z^base。我们把基础分支视为一种 m6Anet 兼容的架构先验，而不是冻结的预训练模型。"""),
     ("h2", "3.3 Motif 感知的三位置 soft segmentation"),
     ("p", """每条 read 在三个位置（左、中、右）包含电流统计量。对于位置 p ∈ {1,2,3}，我们将对应的 3 维特征向量与中心位置 k-mer 的 motif embedding 拼接，并用共享的位置编码器编码："""),
-    ("eq", "h_{i,p} = MLP_pos([x_{i,p}; e_{k_i}]) + u_p"),
+    ("eq", r"h_{i,p} = \mathrm{MLP}_{\mathrm{pos}}\left([x_{i,p}; e_{k_i}]\right) + u_p"),
     ("p", """其中 e_{k_i} ∈ R^8，位置编码器包含两层 32 维 LayerNorm + GELU 网络，u_p 是可学习的位置 embedding。随后，位置打分经 softmax 得到三个位置上可解释的权重："""),
-    ("eq", "α_{i,p} = exp(w_pos^T h_{i,p}) / Σ_{q=1}^{3} exp(w_pos^T h_{i,q}),    s_i = Σ_{p=1}^{3} α_{i,p} h_{i,p}"),
+    ("eq", r"\alpha_{i,p} = \frac{\exp\left(w_{\mathrm{pos}}^{T} h_{i,p}\right)}{\sum_{q=1}^{3}\exp\left(w_{\mathrm{pos}}^{T} h_{i,q}\right)}, \quad s_i = \sum_{p=1}^{3}\alpha_{i,p} h_{i,p}"),
     ("p", """一个线性 head 将 s_i 映射为 segmentation read logit z_i^seg，并通过 noisy-OR 聚合为 segmentation site logit z^seg。segmentation 分支由权重 λ_seg = 0.1 的辅助 site 级二元交叉熵损失进行正则化。"""),
     ("h2", "3.4 Read-context Transformer"),
-    ("p", """read-context Transformer 作用于一组 read token，并对 read 顺序保持置换等变。对于每条 read i，token 输入拼接了：归一化特征 x_i；bag 相对特征 x̃_i = (x_i − x̄) / σ_x；9 维位置对比 c_i；基础隐藏向量 h_i^base；基础 read logit z_i^base；bag 相对基础 logit；segmentation 表示 s_i、segmentation read logit z_i^seg 和位置权重 α_i（启用 segmentation 时）；以及展平的 motif embedding e_{k_i}。一个带 LayerNorm、GELU 和 dropout 的线性投影将该向量映射为 96 维 token。我们使用一层 Transformer encoder，包含四个 attention head、192 维前馈网络、GELU 激活、pre-normalisation 和 dropout 0.15 {c:vaswani2017attention}。context read logit 是基础 read logit 的残差更新："""),
-    ("eq", "z_i^ctx = z_i^base + s · g_ctx(t̃_i)"),
+    ("p", """read-context Transformer 作用于一组 read token，并对 read 顺序保持置换等变。对于每条 read i，token 输入拼接了：归一化特征 x_i；按 bag 均值和标准差标准化后的相对特征；9 维位置对比 c_i；基础隐藏向量 h_i^base；基础 read logit z_i^base；bag 相对基础 logit；segmentation 表示 s_i、segmentation read logit z_i^seg 和位置权重 α_i（启用 segmentation 时）；以及展平的 motif embedding e_{k_i}。一个带 LayerNorm、GELU 和 dropout 的线性投影将该向量映射为 96 维 token。我们使用一层 Transformer encoder，包含四个 attention head、192 维前馈网络、GELU 激活、pre-normalisation 和 dropout 0.15 {c:vaswani2017attention}。context read logit 是基础 read logit 的残差更新："""),
+    ("eq", r"z_i^{\mathrm{ctx}} = z_i^{\mathrm{base}} + s \cdot g_{\mathrm{ctx}}(\tilde{t}_i)"),
     ("p", """其中 t̃_i 是第 i 条 read 的 Transformer 输出，g_ctx 是两层 head，s 是初始化为 1 的可学习标量。context read 概率经 noisy-OR 聚合得到 z^ctx。"""),
     ("h2", "3.5 门控 attention pooling、多统计量摘要与残差校准"),
     ("p", """为了在不假设 read 顺序的情况下概括整个 bag，我们在 read token 上计算门控 attention 权重："""),
-    ("eq", "g_i = σ(W_g t̃_i),    e_i = w_a^T (LayerNorm(W_s t̃_i) ⊙ g_i),    a_i = exp(e_i) / Σ_{j=1}^{R} exp(e_j)"),
+    ("eq", r"g_i = \sigma(W_g \tilde{t}_i), \quad e_i = w_a^{T}\left(\mathrm{LayerNorm}(W_s \tilde{t}_i) \odot g_i\right), \quad a_i = \frac{\exp(e_i)}{\sum_{j=1}^{R}\exp(e_j)}"),
     ("p", """attention 加权后的 bag 表示为 b = Σ_i a_i t̃_i，并使用相同的打分 head 从 b 计算 attention site logit z^attn。与此同时，每个 read logit 向量 z 由如下置换不变统计向量概括："""),
-    ("eq", "ψ(z) = [mean, std, max, min, q25, q50, q75, top1, top2, top3, top5, top10, topR, f>−2, f>−1, f>0, f>1]"),
+    ("eq", r"\psi(z) = \left[\mathrm{mean}, \mathrm{std}, \max, \min, q_{25}, q_{50}, q_{75}, \mathrm{top}_1, \mathrm{top}_2, \mathrm{top}_3, \mathrm{top}_5, \mathrm{top}_{10}, \mathrm{top}_R, f_{>-2}, f_{>-1}, f_{>0}, f_{>1}\right]"),
     ("p", """其中 top_k 是最大的 k 个值的均值，f>t 是 logit 大于 t 的 read 比例。我们对 base、context 和 segmentation read logit 分别计算 ψ(·)。最终 site 特征向量拼接了 b；三个摘要向量；z^base、z^ctx、z^attn、z^seg；base 和 context site 概率；基础 read logit 的均值和标准差；位置对比 c_i 的 bag 均值和标准差（各 9 维）；以及展平的 motif embedding。一个 residual multilayer perceptron（128 和 64 个隐藏单元，LayerNorm、GELU 和 dropout）将该向量映射为标量残差 Δ。最终 site logit 和概率为："""),
-    ("eq", "z = z^base + Δ,    p̂ = σ(z)"),
+    ("eq", r"z = z^{\mathrm{base}} + \Delta, \quad \hat{p} = \sigma(z)"),
     ("p", """residual MLP 的最后一层线性层初始化为零，因此模型从基础分支的 site logit 出发，学习上下文相关的修正。我们还对 Δ 加入小的 L2 惩罚，以抑制不必要的残差偏移。"""),
     ("h2", "3.6 训练目标与实现"),
     ("p", """每个训练 batch 包含每个位点的两个独立采样的 20-read view。令 L_view 为所有 read view 上平均的二元交叉熵，L_ens 为平均 view 概率的 logit 的二元交叉熵。总目标为："""),
-    ("eq", "L = 0.5 (L_view + L_ens) + λ_cons MSE(p̂^(1), p̂^(2)) + λ_seg L_seg + λ_reg ||Δ||_2^2"),
+    ("eq", r"\mathcal{L} = 0.5\left(\mathcal{L}_{\mathrm{view}} + \mathcal{L}_{\mathrm{ens}}\right) + \lambda_{\mathrm{cons}}\mathrm{MSE}\left(\hat{p}^{(1)}, \hat{p}^{(2)}\right) + \lambda_{\mathrm{seg}}\mathcal{L}_{\mathrm{seg}} + \lambda_{\mathrm{reg}}\|\Delta\|_2^2"),
     ("p", """其中 p̂^(1) 和 p̂^(2) 是两个 view 的 site 概率，L_seg 是辅助 segmentation 损失，λ_cons = 0.05、λ_seg = 0.1、λ_reg = 10⁻⁴。我们使用 AdamW（学习率 10⁻³，weight decay 10⁻⁴）训练五个 epoch，batch size 为 512，采用 balanced sampling，并固定 20-read bag 大小。模型选择使用验证集 PR AUC，F1 最优阈值在验证集上于 0.05 到 0.95 的网格中选取。最终模型使用隐藏维度 96、一层四头 Transformer、dropout 0.15 和五个训练 seed（42–46）；所有分支均从随机初始化端到端训练，不加载 m6Anet 预训练权重。consistency 仅作为辅助训练正则项保留，不作为核心性能模块。附表A1总结了训练设置。"""),
 ]
 blocks += [
@@ -211,6 +293,18 @@ blocks += [
     ("p", """Clean 条件下三个方法的均值与表2和 paper_statistics.json 完全一致（差值 0），说明扰动实现没有改变基础评估协议。所有扰动水平下 ContextResidualMIL 均保持最高的绝对 ROC/PR AUC；read subsampling 和 flank dropout 导致逐步下降，Gaussian noise 在 σ ≤ 0.20 范围内影响很小。相对降幅并非在所有条件下都小于 m6Anet：例如 5 reads 时 ContextResidualMIL 的 ΔPR 为 −0.0370，m6Anet 为 −0.0281。因此，本文只声称绝对性能保持领先，不声称相对降幅在所有条件下更小。"""),
     ("figure", "Figure_S1_robustness.png", "Supplementary Figure S1 | ContextResidualMIL 的推理期输入扰动鲁棒性。a,d，Read subsampling：每个评估 20-read view 减少为 15、10 或 5 reads。b,e，Gaussian noise（σ = 0.05、0.10、0.20）添加到归一化九维 read 特征。c,f，独立左右 flank dropout（p = 0.10、0.25、0.50），中心位置保持不变。a–c，PR AUC；d–f，ROC AUC，均在 HCT116 测试集（17,559 个位点；734 个阳性）上计算。点和误差棒为三个评估 view seed（42、123 和 2024）的均值 ± 标准差；ContextResidualMIL 与参数匹配 wide MLP 为五 seed ensemble，m6Anet 为一模型五 view reference。所有扰动只作用于推理，不重新训练模型。ContextResidualMIL 在所有扰动水平下保持最高绝对性能；read subsampling（10 reads：PR 0.531 ± 0.002；5 reads：0.500 ± 0.006）和 flank dropout（50%：0.500 ± 0.003）呈逐步下降；即使 5 reads，仍高于 20-read m6Anet（0.920 和 0.483）。Gaussian noise 在 σ = 0.20 时影响很小（ContextResidualMIL PR 0.536 ± 0.003、ROC 0.938 ± 0.001）。这些结果说明模型在较低 read 深度、flank 缺失和测试范围内的归一化特征噪声下保持绝对优势；阈值无关 ROC/PR AUC 为所示指标。"),
 ]
+
+for bi, block in enumerate(blocks):
+    kind = block[0]
+    if kind in {"title", "p", "keywords"}:
+        blocks[bi] = (kind, normalize_math_text(block[1]), *block[2:])
+    elif kind == "figure":
+        blocks[bi] = (kind, block[1], normalize_math_text(block[2]))
+    elif kind == "table":
+        cap = normalize_math_text(block[1])
+        headers = [normalize_math_text(h) for h in block[2]]
+        rows = [[normalize_math_text(str(c)) for c in row] for row in block[3]]
+        blocks[bi] = (kind, cap, headers, rows, *block[4:])
 
 out_path = ARTICLE_DIR / args.output_name
 cite_map, all_order = build_document(blocks, out_path, entries, lang="zh")

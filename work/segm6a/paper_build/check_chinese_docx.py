@@ -54,11 +54,17 @@ def main() -> None:
     check(len(doc.tables) == 8, f"expected 8 tables, got {len(doc.tables)}")
     with zipfile.ZipFile(docx_path) as z:
         media = [n for n in z.namelist() if n.startswith("word/media/")]
+        doc_xml = z.read("word/document.xml").decode("utf-8")
     check(len(media) == 6, f"expected 6 embedded media files, got {len(media)}")
+    omml_count = doc_xml.count("<m:oMath")
+    check(omml_count >= 50, f"expected native OMML equations (>=50), got {omml_count}")
+    check(doc_xml.count("<m:acc") > 0 and doc_xml.count("<m:nary") > 0 and "<m:f>" in doc_xml,
+          "native OMML structures (accents/n-ary/fraction) not found")
 
-    all_text = "\n".join(p.text for p in doc.paragraphs) + "\n" + "\n".join(
+    texts = [p.text for p in doc.paragraphs] + [
         c.text for tb in doc.tables for row in tb.rows for c in row.cells
-    )
+    ]
+    all_text = "\n".join(texts)
 
     required_headings = [
         "摘要", "1 引言", "2 相关工作", "3 方法", "4 实验", "5 讨论与局限性", "6 结论",
@@ -210,6 +216,18 @@ def main() -> None:
     ]
     for s in must_not_contain:
         check(s not in all_text, f"stale/forbidden text present: {s}")
+
+    # No raw LaTeX-like math markers should remain in prose/table text.
+    check("$" not in all_text, "unresolved $ math delimiter in document text")
+    allowed_code = ("n_reads", "avg_loss", "negative_background", "paper_statistics.json")
+    bad_math_tokens = []
+    for text in texts:
+        for m in re.finditer(r"\S*[\^_]\S*", text):
+            tok = m.group(0).strip("，。；：、（）()[]【】")
+            if any(a in tok for a in allowed_code):
+                continue
+            bad_math_tokens.append(tok)
+    check(not bad_math_tokens, f"raw math tokens remain: {bad_math_tokens[:12]}")
 
     # Common writing-style check for banned phrases (case-insensitive)
     for phrase in ["总而言之", "是一把双刃剑", "深入探讨", "多维度视角"]:

@@ -2,6 +2,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from typing import Iterable
+from lxml import etree
+from latex2mathml.converter import convert
 from docx import Document
 from docx.shared import Pt, Cm, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -103,6 +105,43 @@ def resolve_citations(text: str, cite_map: dict[str, int]) -> str:
     return re.sub(r"\{c:([^}]+)\}", repl, text)
 
 
+OMML_XSL_PATH = Path(r"C:\Program Files\Microsoft Office\root\Office16\MML2OMML.XSL")
+_OMML_XSL = None
+
+
+def _omml_xsl():
+    global _OMML_XSL
+    if _OMML_XSL is None:
+        if not OMML_XSL_PATH.exists():
+            raise FileNotFoundError(f"MML2OMML.XSL not found: {OMML_XSL_PATH}")
+        _OMML_XSL = etree.XSLT(etree.parse(str(OMML_XSL_PATH)))
+    return _OMML_XSL
+
+
+def latex_to_omml(latex: str):
+    """Convert a LaTeX math string to a native Word OMML element."""
+    mathml = convert(latex)
+    transformed = _omml_xsl()(etree.fromstring(mathml.encode("utf-8")))
+    root = transformed.getroot()
+    if root is None:
+        raise ValueError(f"Failed to convert LaTeX to OMML: {latex}")
+    return root
+
+
+def add_rich_text(paragraph, text: str, font_name: str, size: float | None = None,
+                  bold=False, italic=False, color=None):
+    """Add text to a paragraph, converting $...$ segments to inline OMML equations."""
+    parts = re.split(r"(\$[^$]+\$)", str(text))
+    for part in parts:
+        if not part:
+            continue
+        if len(part) >= 2 and part.startswith("$") and part.endswith("$"):
+            paragraph._p.append(latex_to_omml(part[1:-1]))
+        else:
+            run = paragraph.add_run(part)
+            set_run_font(run, font_name, size, bold=bold, italic=italic, color=color)
+
+
 def set_run_font(run, name: str, size: float | None = None, bold=None, italic=None, color=None):
     run.font.name = name
     run._element.get_or_add_rPr().rFonts.set(qn("w:eastAsia"), name)
@@ -168,19 +207,18 @@ def add_paragraph(doc: Document, text: str, lang: str = "zh", first_indent: bool
     p.paragraph_format.space_after = Pt(4)
     if first_indent:
         p.paragraph_format.first_line_indent = Cm(0.74 if lang == "zh" else 0.5)
-    r = p.add_run(text)
-    set_run_font(r, "宋体" if lang == "zh" else "Times New Roman", size, bold=bold, italic=italic)
+    add_rich_text(p, text, "宋体" if lang == "zh" else "Times New Roman", size,
+                  bold=bold, italic=italic)
     return p
 
 
-def add_equation(doc: Document, text: str):
+def add_equation(doc: Document, latex: str):
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_before = Pt(3)
     p.paragraph_format.space_after = Pt(5)
     p.paragraph_format.keep_together = True
-    r = p.add_run(text)
-    set_run_font(r, "Cambria Math", 10.5, italic=False)
+    p._p.append(latex_to_omml(latex))
     return p
 
 
@@ -195,8 +233,7 @@ def add_figure(doc: Document, image_path: Path, caption: str, width_cm: float = 
     cap = doc.add_paragraph()
     cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
     cap.paragraph_format.space_after = Pt(7)
-    r = cap.add_run(caption)
-    set_run_font(r, "宋体", 9, italic=False, color=(40, 40, 40))
+    add_rich_text(cap, caption, "宋体", 9, italic=False, color=(40, 40, 40))
 
 
 def _shade_cell(cell, fill: str):
@@ -225,8 +262,7 @@ def add_table(doc: Document, caption: str, headers: list[str], rows: list[list[s
         hdr[i].text = ""
         p = hdr[i].paragraphs[0]
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        run = p.add_run(h)
-        set_run_font(run, "宋体" if lang == "zh" else "Times New Roman", font_size, bold=True)
+        add_rich_text(p, str(h), "宋体" if lang == "zh" else "Times New Roman", font_size, bold=True)
         _shade_cell(hdr[i], "D9E2F3")
     for row in rows:
         cells = table.add_row().cells
@@ -234,8 +270,7 @@ def add_table(doc: Document, caption: str, headers: list[str], rows: list[list[s
             cells[i].text = ""
             p = cells[i].paragraphs[0]
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER if i > 0 else WD_ALIGN_PARAGRAPH.LEFT
-            run = p.add_run(str(val))
-            set_run_font(run, "宋体" if lang == "zh" else "Times New Roman", font_size, bold=False)
+            add_rich_text(p, str(val), "宋体" if lang == "zh" else "Times New Roman", font_size, bold=False)
     if widths_cm:
         for row in table.rows:
             for i, w in enumerate(widths_cm):
