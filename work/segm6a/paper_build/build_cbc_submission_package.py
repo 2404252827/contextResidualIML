@@ -273,7 +273,7 @@ def write_checklists(pkg: Path):
 - [x] AI 使用声明措辞已确认，并已写入稿件和 Declarations。
 - [x] Scheme C 原因已写入：衍生缓存与 checkpoint 可由公开原始数据和代码重生成，并在合理请求下提供。
 - [ ] 填写 Cover Letter 中的投稿日期。
-- [ ] 填写 5–8 位推荐审稿人。
+- [x] 推荐审稿人：CBC Guide for Authors 未列为必填；若投稿系统不强制要求则留空。
 - [ ] 确认 Graphical Abstract 和图件不含需要第三方许可的材料。
 
 ## 格式检查已完成
@@ -335,7 +335,7 @@ def write_checklists(pkg: Path):
 | 1 | 李响 | 第一作者 | {AFFILIATION} | {FIRST_AUTHOR_EMAIL} | {FIRST_AUTHOR_ORCID} |
 | 2 | 徐德荣 | 通讯作者 | {AFFILIATION} | [待补充] | [待补充] |
 
-## 推荐审稿人（待作者补充）
+## 推荐审稿人（可选）
 
 | # | 姓名 | 单位 | 邮箱 | 专长 | 是否存在利益冲突 |
 |---:|---|---|---|---|---|
@@ -346,9 +346,8 @@ def write_checklists(pkg: Path):
 | 5 |  |  |  |  |  |
 
 说明：
-- 建议提供 5–8 位独立审稿人，专长覆盖 nanopore direct RNA sequencing、m6A detection、RNA modification 或 multiple-instance learning。
-- 避免推荐合作者、近期共同作者和同单位人员。
-- 投稿前核实审稿人的机构邮箱。
+- CBC Guide for Authors 未将推荐审稿人列为必填项；只有 Editorial Manager 页面明确标为必填时再补充。
+- 如需要填写，建议提供 5–8 位独立审稿人，避免推荐合作者、近期共同作者和同单位人员，并核实机构邮箱。
 
 ## 投稿联系人
 
@@ -361,10 +360,9 @@ def write_checklists(pkg: Path):
     placeholders = """# 仍需作者补充的信息
 
 1. 通讯作者徐德荣的邮箱和 ORCID。
-2. 5–8 位推荐审稿人。
-3. Cover Letter 中的投稿日期。
+2. Cover Letter 中的投稿日期。
 
-以上三项完成后即可上传投稿；其余 CBC 格式项目已准备完毕。
+以上两项完成后即可上传投稿；其余 CBC 格式项目已准备完毕。
 """
     (internal / "待补信息.md").write_text(placeholders, encoding="utf-8")
 
@@ -495,13 +493,13 @@ def main():
 ## `Internal_Checklists/`：不要上传
 
 - `投稿检查清单.md` — 投稿前核对清单。
-- `作者与审稿人信息.md` — 作者和推荐审稿人模板。
+- `作者与审稿人信息.md` — 作者信息与可选审稿人模板。
 - `待补信息.md` — 仍需作者补充的项目。
 - `数据可用性声明_SchemeC.md` — Scheme C 数据可用性声明。
 
 ## 投稿前仍需完成
 
-请查看 `Internal_Checklists/待补信息.md`。目前只需补充通讯作者徐德荣的邮箱和 ORCID、推荐审稿人，以及 Cover Letter 的投稿日期。投稿系统中请选择 **Subscription / non-OA** 模式。
+请查看 `Internal_Checklists/待补信息.md`。目前只需补充通讯作者徐德荣的邮箱和 ORCID，以及 Cover Letter 的投稿日期；推荐审稿人栏可留空。投稿系统中请选择 **Subscription / non-OA** 模式。
 """
     (pkg / "投稿包说明.md").write_text(readme, encoding="utf-8")
 

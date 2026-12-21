@@ -217,9 +217,9 @@ def main():
 
     placeholders_path = pkg / "Internal_Checklists" / "待补信息.md"
     placeholders = placeholders_path.read_text(encoding="utf-8") if placeholders_path.exists() else ""
-    for item in ["邮箱", "ORCID", "推荐审稿人", "投稿日期"]:
+    for item in ["邮箱", "ORCID", "投稿日期"]:
         check(item in placeholders, f"placeholder checklist missing: {item}")
-    for resolved in ["基金", "利益冲突", "所有作者", "Scheme C", "AI 使用", "单位"]:
+    for resolved in ["基金", "利益冲突", "所有作者", "Scheme C", "AI 使用", "单位", "推荐审稿人"]:
         check(resolved not in placeholders, f"resolved item remains in placeholder list: {resolved}")
 
     data_path = pkg / "Internal_Checklists" / "数据可用性声明_SchemeC.md"
