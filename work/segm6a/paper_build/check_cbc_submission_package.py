@@ -149,6 +149,8 @@ def main():
         cover_text = "\n".join(p.text for p in Document(cover_path).paragraphs)
         check("not under consideration by another journal." in cover_text, "cover letter duplicate-submission statement missing")
         check("The authors declare no competing interests." in cover_text, "cover letter competing-interest statement missing")
+        check("Dear Editor," in cover_text, "cover letter salutation is not Dear Editor")
+        check("Dear Editor-in-Chief" not in cover_text, "redundant Dear Editor-in-Chief salutation remains")
         check("not under consideration by another journal [authors to confirm]" not in cover_text, "cover letter duplicate-submission placeholder remains")
         check("All authors have read and approved the submitted version and agree to its submission." in cover_text, "cover letter all-author approval statement missing")
         check("[authors to confirm]" not in cover_text, "cover letter author-confirmation placeholder remains")
