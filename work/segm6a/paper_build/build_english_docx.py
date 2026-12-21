@@ -4,13 +4,13 @@ import re
 import sys
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--output-name", default="ContextResidualMIL_Manuscript_CBC.docx")
+parser.add_argument("--output-name", default="Manuscript_CBC.docx")
 args = parser.parse_args()
 
 sys.path.insert(0, str(Path(r"D:\Program_projects\m6Anet\work\segm6a\paper_build")))
-from build_docx_common import ARTICLE_DIR, parse_bib, build_document
+from build_docx_common import PAPER_DIR, REQUIRED_UPLOAD_DIR, parse_bib, build_document
 
-entries = parse_bib(ARTICLE_DIR.parent / "参考文献" / "references.bib")
+entries = parse_bib(PAPER_DIR / "参考文献" / "references.bib")
 blocks = []
 
 MATH_MAP = {
@@ -306,7 +306,7 @@ for bi, block in enumerate(blocks):
         rows = [[normalize_math_text(str(c)) for c in row] for row in block[3]]
         blocks[bi] = (kind, cap, headers, rows, *block[4:])
 
-out_path = ARTICLE_DIR / args.output_name
+out_path = REQUIRED_UPLOAD_DIR / args.output_name
 cite_map, all_order = build_document(blocks, out_path, entries, lang="en", citation_style="author-year")
 print("wrote", out_path)
 print("cited keys", len(cite_map), "all refs", len(all_order))

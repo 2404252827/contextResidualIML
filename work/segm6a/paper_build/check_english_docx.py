@@ -10,8 +10,8 @@ from docx import Document
 
 ROOT = Path(__file__).resolve().parents[1]
 EXP = ROOT / "experiments"
-ARTICLE_DIR = Path(r"C:\Users\86157\Desktop\NCU作业\论文\文章")
-DEFAULT_DOCX = ARTICLE_DIR / "ContextResidualMIL_Manuscript_CBC.docx"
+PAPER_DIR = Path(r"C:\Users\86157\Desktop\NCU作业\论文")
+DEFAULT_DOCX = PAPER_DIR / "投稿_CBC" / "Required_Upload" / "Manuscript_CBC.docx"
 
 
 def pm(d):

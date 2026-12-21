@@ -13,8 +13,9 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 
-ARTICLE_DIR = Path(r"C:\Users\86157\Desktop\NCU作业\论文\文章")
-FIG_DIR = Path(r"C:\Users\86157\Desktop\NCU作业\论文\图片\png")
+PAPER_DIR = Path(r"C:\Users\86157\Desktop\NCU作业\论文")
+REQUIRED_UPLOAD_DIR = PAPER_DIR / "投稿_CBC" / "Required_Upload"
+FIG_DIR = PAPER_DIR / "图片" / "png"
 
 
 def parse_bib(path: Path) -> dict[str, dict]:

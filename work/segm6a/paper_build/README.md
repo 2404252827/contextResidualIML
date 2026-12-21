@@ -1,25 +1,25 @@
-# Paper Word builders
+# 论文 Word 构建与检查
 
-This directory contains the source-of-truth builders for the English CBC submission manuscript, the citation audit, the quality checks, and the CBC submission package.
+本目录包含英文 CBC 投稿稿、引文核查、质量检查、投稿包构建和公开论文数据。正式英文主稿的唯一路径是 `C:\Users\86157\Desktop\NCU作业\论文\投稿_CBC\Required_Upload\Manuscript_CBC.docx`。
 
-- `build_english_docx.py` builds the English CBC submission manuscript from structured blocks, including the updated results, tables, figures, declarations, and appendices.
-- `build_docx_common.py` contains shared citation, table, figure, and Word styling helpers. Display equations are converted from LaTeX through `latex2mathml` and Microsoft Office `MML2OMML.XSL` into native Word OMML; inline `$...$` expressions are converted to inline OMML equations.
-- `audit_citations.py` verifies all 36 bibliography entries against live Europe PMC, arXiv, Semantic Scholar, Crossref, and Bing/ScienceDirect records; it writes `citation_audit.csv` here and `C:\Users\86157\Desktop\NCU作业\论文\参考文献\引文核查报告.md`.
-- `check_english_docx.py` validates the generated English CBC manuscript: abstract length, keyword rules, superscript affiliation, author–year citations, alphabetical references, appendix numbering, horizontal-rule tables with no shading, native OMML equations, figure/table counts, and frozen numerical results.
-- `build_cbc_submission_package.py` builds the `C:\Users\86157\Desktop\NCU作业\论文\投稿_CBC` folder and separates upload files into `Required_Upload/` and `Optional_Upload/`; local checklists and author information are placed in `Internal_Checklists/`.
-- `check_cbc_submission_package.py` validates the complete CBC package against the formatting requirements in `格式.txt`.
-- `publication_data/` contains the tracked figure source data and frozen summary-result files used to support the manuscript data-availability statement.
+- `build_english_docx.py`：根据结构化内容生成英文 CBC 投稿稿，直接写入 `Required_Upload/Manuscript_CBC.docx`。
+- `build_docx_common.py`：共享引用、表格、图片和 Word 样式生成函数；显示公式由 LaTeX 经 `latex2mathml` 和 Microsoft Office `MML2OMML.XSL` 转为 Word 原生 OMML，行内 `$...$` 也转为 OMML 公式。
+- `audit_citations.py`：核查全部 36 条参考文献，输出 `citation_audit.csv` 和 `C:\Users\86157\Desktop\NCU作业\论文\参考文献\引文核查报告.md`。
+- `check_english_docx.py`：检查摘要长度、关键词规则、作者上标、author–year 引用、参考文献排序、附录编号、无竖线/无阴影表格、OMML 公式、图片/表格数量以及冻结结果。
+- `build_cbc_submission_package.py`：生成 `C:\Users\86157\Desktop\NCU作业\论文\投稿_CBC`，将必须上传文件放入 `Required_Upload/`，可选文件放入 `Optional_Upload/`，本地检查文件放入 `Internal_Checklists/`；不会覆盖 `Required_Upload/Manuscript_CBC.docx`。
+- `check_cbc_submission_package.py`：按 `格式.txt` 检查整个 CBC 投稿包及 `Required_Upload`/`Optional_Upload` 文件结构。
+- `publication_data/`：保存论文图件源数据和冻结汇总结果，支撑 GitHub 数据和代码可用性声明。
 
-## Rebuild and validate
+## 重新生成与校验
 
 ```powershell
 & 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\audit_citations.py
-& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_english_docx.py --output-name 'ContextResidualMIL_Manuscript_CBC.docx'
-& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_english_docx.py --docx 'C:\Users\86157\Desktop\NCU作业\论文\文章\ContextResidualMIL_Manuscript_CBC.docx'
+& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_english_docx.py
+& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_english_docx.py
 & 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_cbc_submission_package.py
 & 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_cbc_submission_package.py
 ```
 
-Dependencies: the `torch_env` environment must have `latex2mathml` and `lxml`; Word OMML conversion requires `C:\Program Files\Microsoft Office\root\Office16\MML2OMML.XSL`.
+依赖：`torch_env` 需要 `latex2mathml` 和 `lxml`；Word OMML 转换需要 `C:\Program Files\Microsoft Office\root\Office16\MML2OMML.XSL`。
 
-The target journal is Computational Biology and Chemistry. The active submission manuscript is `ContextResidualMIL_Manuscript_CBC.docx`.
+目标期刊为 Computational Biology and Chemistry。`投稿_CBC/Required_Upload/Manuscript_CBC.docx` 是唯一正式主稿。

@@ -243,7 +243,7 @@ HepG2 当前支持的正式 claim：
 - 当前没有仍在运行的训练进程
 - HEK293T 实验暂缓：预检缓存已删除，未下载 38GB raw archive
 - 已确认：本研究无专项基金或其他资助；作者无利益冲突；稿件未发表且未一稿多投；所有作者同意投稿；Graphical Abstract/AI 使用声明采用完整披露措辞；Scheme C 采用方案二，说明衍生缓存和 checkpoint 可从公开数据与代码重生成且不用于核验汇总结果；单位地址为南昌大学前湖校区学府大道999号（330031）。
-- 中文稿已移除；英文 CBC 投稿稿 `ContextResidualMIL_Manuscript_CBC.docx` 与 `投稿_CBC` 材料包已按 `格式.txt` 完成格式对齐，包括 ≤250 词摘要、7 个关键词、5 条 highlights、author–year 正文引用与字母顺序参考文献、可编辑编号公式和表格、标准图件命名、Graphical Abstract、Scheme C 数据声明与投稿检查清单，投稿包按 `Required_Upload/`、`Optional_Upload/` 与 `Internal_Checklists/` 分层保存，自动格式检查通过，尚未投稿或发表。图片已于 2026-12-20 按最终模型、最终消融、final_analysis、HepG2 5-seed 和鲁棒性结果重新生成/新增，图注同步至 `C:\Users\86157\Desktop\NCU作业\论文\图片\图注.md`
+- 文章文件夹及重复主稿已删除；英文 CBC 唯一正式稿 `投稿_CBC/Required_Upload/Manuscript_CBC.docx` 与投稿包已按 `格式.txt` 完成格式对齐，包括 ≤250 词摘要、7 个关键词、5 条 highlights、author–year 正文引用与字母顺序参考文献、可编辑编号公式和表格、标准图件命名、Graphical Abstract、Scheme C 数据声明与投稿检查清单，投稿包按 `Required_Upload/`、`Optional_Upload/` 与 `Internal_Checklists/` 分层保存，自动格式检查通过，尚未投稿或发表。图片已于 2026-12-20 按最终模型、最终消融、final_analysis、HepG2 5-seed 和鲁棒性结果重新生成/新增，图注同步至 `C:\Users\86157\Desktop\NCU作业\论文\图片\图注.md`
 - 仍未使用原始 FAST5 长电流窗口
 
 ## 下一步

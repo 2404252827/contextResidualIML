@@ -11,8 +11,8 @@ from PIL import Image
 
 from build_docx_common import add_marked_text, add_table as add_cbc_table
 
-ARTICLE_DIR = Path(r"C:\Users\86157\Desktop\NCU作业\论文\文章")
-PAPER_DIR = ARTICLE_DIR.parent
+PAPER_DIR = Path(r"C:\Users\86157\Desktop\NCU作业\论文")
+REQUIRED_UPLOAD_DIR = PAPER_DIR / "投稿_CBC" / "Required_Upload"
 FIG_PNG = PAPER_DIR / "图片" / "png"
 FIG_PDF = PAPER_DIR / "图片" / "pdf"
 REPO_PUBLICATION_DATA = Path(__file__).resolve().parent / "publication_data"
@@ -260,82 +260,84 @@ def make_figure_captions(path: Path):
 def write_checklists(pkg: Path):
     internal = pkg / "Internal_Checklists"
     internal.mkdir(parents=True, exist_ok=True)
-    checklist = """# CBC Submission Checklist
+    checklist = """# CBC 投稿检查清单
 
-## Must be completed before submission
-- [ ] Confirm the corresponding author e-mail and ORCID for Derong Xu.
-- [x] First-author e-mail and ORCID recorded: ncu_lixiang@163.com; 0009-0007-5283-0857.
-- [x] Affiliation and mailing address confirmed: Nanchang University, 999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China.
-- [x] Funding statement confirmed: no specific grant or other financial support.
-- [x] Competing-interest statement confirmed: no competing interests.
-- [x] All authors confirmed agreement with the final manuscript and its submission.
-- [x] Manuscript status confirmed: not published and not under consideration elsewhere.
-- [x] AI-use disclosure wording confirmed and included in the manuscript and declarations.
-- [x] Scheme C reason recorded: derived artifacts can be regenerated from public raw data and code and are available upon request.
-- [ ] Confirm that no third-party material requiring permission appears in the Graphical Abstract or figures.
+## 投稿前必须完成
+- [ ] 填写通讯作者徐德荣的邮箱和 ORCID。
+- [x] 第一作者李响信息已记录：ncu_lixiang@163.com；0009-0007-5283-0857。
+- [x] 单位和通信地址已确认：Nanchang University, 999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China。
+- [x] 基金声明已确认：无专项基金或其他资助。
+- [x] 利益冲突声明已确认：无利益冲突。
+- [x] 所有作者确认同意最终稿件及其投稿。
+- [x] 稿件状态已确认：未发表，且未在其他期刊同时投稿。
+- [x] AI 使用声明措辞已确认，并已写入稿件和 Declarations。
+- [x] Scheme C 原因已写入：衍生缓存与 checkpoint 可由公开原始数据和代码重生成，并在合理请求下提供。
+- [ ] 填写 Cover Letter 中的投稿日期。
+- [ ] 填写 5–8 位推荐审稿人。
+- [ ] 确认 Graphical Abstract 和图件不含需要第三方许可的材料。
 
-## Format checks completed
-- [x] Abstract ≤250 words; no citations.
-- [x] 7 English keywords; none contains “and” or “of”.
-- [x] 5 Highlights; each ≤85 characters including spaces.
-- [x] Editable equations numbered (1)–(8); appendix equation (A.1).
-- [x] Editable tables numbered Tables 1–3, B.1–B.4, and C.1; no vertical rules or shading.
-- [x] Figures supplied as separate files with logical names Figure_1–Figure_5 and Figure_S1.
-- [x] Author–year in-text citations and alphabetical reference list (36 references).
-- [x] Graphical Abstract supplied separately at landscape aspect ratio and >1328 pixels wide.
-- [x] Declarations, CRediT statement, Acknowledgements, and Scheme C data statement included.
+## 格式检查已完成
+- [x] 摘要不超过 250 词，且无引用。
+- [x] 7 个英文关键词，不含违规的 “and” 或 “of” 组合。
+- [x] 5 条 Highlights，每条不超过 85 个字符（含空格）。
+- [x] 公式可编辑，编号为 (1)–(8)，附录公式为 (A.1)。
+- [x] 表格可编辑，编号为 Tables 1–3、B.1–B.4 和 C.1，无竖线和阴影。
+- [x] 图片按 Figure_1–Figure_5 和 Figure_S1 提供独立文件。
+- [x] 正文采用 author–year 引用，参考文献按字母顺序排列，共 36 篇。
+- [x] Graphical Abstract 单独提供，横向且宽度大于 1328 像素。
+- [x] Declarations、CRediT、Acknowledgements 和 Scheme C 数据声明已包含。
 
-## Journal and publication route
-- [ ] Submit to Computational Biology and Chemistry (Elsevier).
-- [ ] Choose the Subscription / non-OA route to avoid an APC; do not select Gold Open Access by mistake.
-- [ ] Verify whether any page charges or color charges apply in the current Guide for Authors.
+## 期刊与出版模式
+- [ ] 投稿至 Computational Biology and Chemistry（Elsevier）。
+- [ ] 选择 Subscription / non-OA 模式，避免误选 Gold Open Access。
+- [ ] 核对当前 Guide for Authors 中的版面费和彩图费。
 
-## Required uploads (`Required_Upload/`)
-- [ ] `Required_Upload/Manuscript_CBC.docx` — editable manuscript.
-- [ ] `Required_Upload/Title_Page_CBC.docx` — title page with author and affiliation details.
-- [ ] `Required_Upload/Cover_Letter_CBC.docx` — cover letter.
-- [ ] `Required_Upload/Highlights_CBC.docx` — five highlights.
-- [ ] `Required_Upload/Graphical_Abstract_CBC.pdf` — preferred Graphical Abstract.
-- [ ] `Required_Upload/Figure_1.pdf`–`Required_Upload/Figure_5.pdf` — preferred vector figure files.
-- [ ] `Required_Upload/Supplementary_Materials_CBC.docx` — combined supplementary document.
+## `Required_Upload/`：必须上传
+- [ ] `Manuscript_CBC.docx` — 英文主稿。
+- [ ] `Title_Page_CBC.docx` — 标题页和作者信息。
+- [ ] `Cover_Letter_CBC.docx` — Cover Letter。
+- [ ] `Highlights_CBC.docx` — 5 条 Highlights。
+- [ ] `Graphical_Abstract_CBC.pdf` — 首选 Graphical Abstract。
+- [ ] `Figure_1.pdf`–`Figure_5.pdf` — 5 张主图的首选矢量文件。
+- [ ] `Supplementary_Materials_CBC.docx` — 合并补充材料。
 
-## Optional uploads (`Optional_Upload/`)
-- [ ] `Optional_Upload/Declarations_CBC.docx` — standalone declarations, if the system asks for a file.
-- [ ] `Optional_Upload/Figure_Captions_CBC.docx` — standalone captions, if the system asks for a separate caption file.
-- [ ] `Optional_Upload/Graphical_Abstract_CBC.png` — raster Graphical Abstract alternative, only if PDF is not accepted.
-- [ ] `Optional_Upload/Figure_1.png`–`Optional_Upload/Figure_5.png` — raster alternatives, only if PDF is not accepted; do not upload both formats for the same figure.
-- [ ] `Optional_Upload/Figure_S1.pdf` / `Figure_S1.png` — standalone Supplementary Figure S1, only if the system requests it separately.
-- [ ] `Optional_Upload/Source_Data/` — numeric source data, if the system requests supplementary data.
-- [ ] `Optional_Upload/robustness_metrics.csv` — complete robustness metrics, if the system requests supplementary data.
+## `Optional_Upload/`：系统要求时再上传
+- [ ] `Declarations_CBC.docx` — 独立声明文件；正文中也已包含。
+- [ ] `Figure_Captions_CBC.docx` — 独立图注；正文中也已包含。
+- [ ] `Graphical_Abstract_CBC.png` — Graphical Abstract 的位图备用格式。
+- [ ] `Figure_1.png`–`Figure_5.png` — 主图的位图备用格式。
+- [ ] `Figure_S1.pdf` / `Figure_S1.png` — 独立 Supplementary Figure S1。
+- [ ] `Source_Data/` — 图 2–5 和补充图 S1 的数值源数据。
+- [ ] `robustness_metrics.csv` — 完整鲁棒性指标。
 
-## Internal files (do not upload)
-- [ ] `README.md`
-- [ ] `Submission_File_Manifest.md`
+## 内部文件（不要上传）
+- [ ] `投稿包说明.md`
+- [ ] `文件清单.md`
 - [ ] `Internal_Checklists/`
 
-## Submission-system checks
-- [ ] Confirm author order: Xiang Li (first author), Derong Xu (corresponding author).
-- [ ] Confirm the corresponding author is marked correctly.
-- [ ] Paste the final abstract, keywords, and highlights into the submission system.
-- [ ] Confirm the GitHub repository is public: https://github.com/2404252827/contextResidualIML
-- [ ] Confirm every figure and table number in the system matches the manuscript.
-- [ ] Confirm the cover letter is addressed to the Editor-in-Chief and all statements are accurate.
-- [ ] Keep the Journal’s generated submission PDF for final visual inspection before clicking Submit.
+## 投稿系统检查
+- [ ] 核对作者顺序：李响（第一作者）、徐德荣（通讯作者）。
+- [ ] 确认通讯作者标记正确。
+- [ ] 将最终摘要、关键词和 Highlights 粘贴到投稿系统。
+- [ ] 确认 GitHub 仓库可公开访问：https://github.com/2404252827/contextResidualIML
+- [ ] 确认系统中的图号和表号与稿件一致。
+- [ ] 确认 Cover Letter 致编辑且所有陈述准确。
+- [ ] 提交前查看系统生成的投稿 PDF。
 """
-    (internal / "Submission_Checklist.md").write_text(checklist, encoding="utf-8")
+    (internal / "投稿检查清单.md").write_text(checklist, encoding="utf-8")
 
-    info = f"""# Author and Reviewer Information
+    info = f"""# 作者与审稿人信息
 
-## Authors
+## 作者
 
-| Order | Name | Role | Affiliation | E-mail | ORCID |
+| 顺序 | 姓名 | 角色 | 单位 | 邮箱 | ORCID |
 |---:|---|---|---|---|---|
-| 1 | Xiang Li | First author | {AFFILIATION} | {FIRST_AUTHOR_EMAIL} | {FIRST_AUTHOR_ORCID} |
-| 2 | Derong Xu | Corresponding author | {AFFILIATION} | [to be completed] | [to be completed] |
+| 1 | 李响 | 第一作者 | {AFFILIATION} | {FIRST_AUTHOR_EMAIL} | {FIRST_AUTHOR_ORCID} |
+| 2 | 徐德荣 | 通讯作者 | {AFFILIATION} | [待补充] | [待补充] |
 
-## Suggested reviewers (to be completed by the authors)
+## 推荐审稿人（待作者补充）
 
-| # | Name | Affiliation | E-mail | Expertise | Conflict of interest |
+| # | 姓名 | 单位 | 邮箱 | 专长 | 是否存在利益冲突 |
 |---:|---|---|---|---|---|
 | 1 |  |  |  |  |  |
 | 2 |  |  |  |  |  |
@@ -343,36 +345,39 @@ def write_checklists(pkg: Path):
 | 4 |  |  |  |  |  |
 | 5 |  |  |  |  |  |
 
-Notes:
-- Suggest 5–8 independent reviewers with expertise in nanopore direct RNA sequencing, m6A detection, RNA modification, or multiple-instance learning.
-- Avoid collaborators, recent co-authors, and people from the same institution.
-- Verify institutional e-mail addresses before submission.
+说明：
+- 建议提供 5–8 位独立审稿人，专长覆盖 nanopore direct RNA sequencing、m6A detection、RNA modification 或 multiple-instance learning。
+- 避免推荐合作者、近期共同作者和同单位人员。
+- 投稿前核实审稿人的机构邮箱。
 
-## Submission contact
+## 投稿联系人
 
-- Corresponding author: Derong Xu.
-- Affiliation: {AFFILIATION}.
-- E-mail: [to be completed].
+- 通讯作者：徐德荣。
+- 单位：{AFFILIATION}。
+- 邮箱：[待补充]。
 """
-    (internal / "Author_and_Reviewer_Info.md").write_text(info, encoding="utf-8")
+    (internal / "作者与审稿人信息.md").write_text(info, encoding="utf-8")
 
-    placeholders = """# Items that cannot be completed without author confirmation
+    placeholders = """# 仍需作者补充的信息
 
-1. Derong Xu e-mail address and ORCID.
-2. 5–8 suggested independent reviewers.
-3. Submission date in the Cover Letter.
+1. 通讯作者徐德荣的邮箱和 ORCID。
+2. 5–8 位推荐审稿人。
+3. Cover Letter 中的投稿日期。
 
-All other CBC formatting items in this package are prepared. Do not upload until the items above are resolved.
+以上三项完成后即可上传投稿；其余 CBC 格式项目已准备完毕。
 """
-    (internal / "Placeholders_to_Complete.md").write_text(placeholders, encoding="utf-8")
+    (internal / "待补信息.md").write_text(placeholders, encoding="utf-8")
 
-    data_statement = f"""# Data Availability Statement (CBC Scheme C)
+    data_statement = """# 数据可用性声明（CBC Scheme C）
 
-All primary datasets analyzed in this study are publicly available from the m6Anet project and SG-NEx (HCT116 and HepG2 processed data), m6A-Atlas, and NCBI GEO accession GSE121942 (external labels). Code, figure-generation scripts, source data underlying Figures 2–5 and Supplementary Figure S1, and summary result files are publicly available at https://github.com/2404252827/contextResidualIML. Derived caches, model checkpoints, and full intermediate experiment outputs were not deposited in a third-party repository because they are intermediate derived artifacts that can be regenerated from the public raw datasets and analysis code, and they are not required to verify the published summary results. They are available from the corresponding author upon reasonable request.
+本研究使用的主要原始数据集均来自公开来源：m6Anet 项目和 SG-NEx（HCT116 与 HepG2 processed data）、m6A-Atlas，以及 NCBI GEO accession GSE121942（外部标签）。代码、图件生成脚本、图 2–5 与 Supplementary Figure S1 的源数据，以及汇总结果文件已公开于 https://github.com/2404252827/contextResidualIML。
 
-**Scheme C interpretation:** the supplied CBC guide states that Scheme C applies to this journal. The primary data, code, figure source data, and summary result files are publicly linked, and the stated reason explains why derived artifacts are available only from the corresponding author.
+衍生缓存、模型 checkpoint 和完整中间实验输出未存入第三方公共仓库，原因是这些材料属于中间派生结果，可由公开原始数据和分析代码重新生成，且不是核验已发表汇总结果的必需材料。这些材料可在合理请求下向通讯作者索取。
+
+**Scheme C 说明：** CBC 适用的研究数据政策要求公开存缴数据并给出链接；无法存缴时需说明原因。本声明已列出公开数据和代码链接，并给出了衍生材料的未存缴原因。
 """
-    (internal / "Data_Availability_Statement_CBC.md").write_text(data_statement, encoding="utf-8")
+    (internal / "数据可用性声明_SchemeC.md").write_text(data_statement, encoding="utf-8")
+
 
 
 def main():
@@ -382,6 +387,20 @@ def main():
     pkg = Path(args.package_dir)
     pkg.mkdir(parents=True, exist_ok=True)
     remove_legacy_package_directories(pkg)
+    root = pkg.resolve()
+    legacy_files = [
+        "README.md", "Submission_File_Manifest.md",
+        "Internal_Checklists/Submission_Checklist.md",
+        "Internal_Checklists/Author_and_Reviewer_Info.md",
+        "Internal_Checklists/Placeholders_to_Complete.md",
+        "Internal_Checklists/Data_Availability_Statement_CBC.md",
+    ]
+    for rel in legacy_files:
+        target = (pkg / rel).resolve()
+        if not target.is_relative_to(root):
+            raise ValueError(f"refusing to clean unsafe package file: {target}")
+        if target.exists():
+            target.unlink()
 
     required_dir = pkg / "Required_Upload"
     optional_dir = pkg / "Optional_Upload"
@@ -389,10 +408,12 @@ def main():
     for directory in (required_dir, optional_dir, internal_dir):
         directory.mkdir(parents=True, exist_ok=True)
 
-    manuscript = ARTICLE_DIR / "ContextResidualMIL_Manuscript_CBC.docx"
+    manuscript = required_dir / "Manuscript_CBC.docx"
     if not manuscript.exists():
-        raise FileNotFoundError(f"English manuscript not found: {manuscript}")
-    shutil.copy2(manuscript, required_dir / "Manuscript_CBC.docx")
+        raise FileNotFoundError(
+            "Canonical manuscript not found. Run build_english_docx.py first or place "
+            f"Manuscript_CBC.docx in {required_dir}: {manuscript}"
+        )
 
     make_title_page(required_dir / "Title_Page_CBC.docx")
     make_cover_letter(required_dir / "Cover_Letter_CBC.docx")
@@ -442,73 +463,71 @@ def main():
     for src in sorted(SOURCE_DATA.glob("*.csv")):
         shutil.copy2(src, dest / src.name)
 
-    readme = f"""# CBC Submission Package
+    readme = f"""# CBC 投稿包说明
 
-This folder contains the submission materials for:
+本文件夹存放《{TITLE}》的 CBC 投稿材料。
 
-**{TITLE}**
+作者：{AUTHORS_PLAIN}<br>
+单位：{AFFILIATION}
 
-Authors: {AUTHORS_PLAIN}<br>
-Affiliation: {AFFILIATION}
+## `Required_Upload/`：必须上传
 
-## `Required_Upload/` — upload these files
+- `Manuscript_CBC.docx` — 唯一正式英文主稿，后续修改直接以这份文件为准。
+- `Title_Page_CBC.docx` — 标题页、作者单位和通讯作者信息。
+- `Cover_Letter_CBC.docx` — Cover Letter。
+- `Highlights_CBC.docx` — 5 条 Highlights，每条不超过 85 个字符。
+- `Graphical_Abstract_CBC.pdf` — 首选 Graphical Abstract。
+- `Figure_1.pdf`–`Figure_5.pdf` — 5 张主图的首选矢量文件。
+- `Supplementary_Materials_CBC.docx` — 合并补充材料，包含 Supplementary Figure S1、Table C.1 和补充文件说明。
 
-- `Manuscript_CBC.docx` — main manuscript in CBC style.
-- `Title_Page_CBC.docx` — title page with author and affiliation details.
-- `Cover_Letter_CBC.docx` — cover letter.
-- `Highlights_CBC.docx` — five highlights, each ≤85 characters including spaces.
-- `Graphical_Abstract_CBC.pdf` — preferred Graphical Abstract file.
-- `Figure_1.pdf`–`Figure_5.pdf` — one preferred vector file per main figure.
-- `Supplementary_Materials_CBC.docx` — combined supplementary document containing Supplementary Figure S1, Table C.1, and the supplementary file inventory.
+## `Optional_Upload/`：系统要求时再上传
 
-## `Optional_Upload/` — upload only when the submission system requests them
+- `Declarations_CBC.docx` — 独立声明文件；正文中也已包含。
+- `Figure_Captions_CBC.docx` — 独立图注；正文中也已包含。
+- `Graphical_Abstract_CBC.png` — Graphical Abstract 的位图备用格式。
+- `Figure_1.png`–`Figure_5.png` — 主图的位图备用格式。
+- `Figure_S1.pdf` / `Figure_S1.png` — 独立 Supplementary Figure S1。
+- `Source_Data/` — 图 2–5 和补充图 S1 的数值源数据。
+- `robustness_metrics.csv` — 完整鲁棒性指标。
 
-- `Declarations_CBC.docx` — standalone declarations; the manuscript also contains them.
-- `Figure_Captions_CBC.docx` — standalone captions; captions also appear with the figures in the manuscript.
-- `Graphical_Abstract_CBC.png` — raster alternative to the required PDF.
-- `Figure_1.png`–`Figure_5.png` — raster alternatives to the preferred PDF figures.
-- `Figure_S1.pdf` and `Figure_S1.png` — standalone Supplementary Figure S1; the combined supplementary document already includes it.
-- `Source_Data/` — numeric source data underlying Figures 2–5 and Supplementary Figure S1.
-- `robustness_metrics.csv` — complete long-form robustness metrics.
+同一张图不要同时上传 PDF 和 PNG。下面的内部文件不要上传。
 
-Do not upload both PDF and PNG versions of the same figure. Do not upload the internal files below.
+## `Internal_Checklists/`：不要上传
 
-## `Internal_Checklists/` — do not upload
+- `投稿检查清单.md` — 投稿前核对清单。
+- `作者与审稿人信息.md` — 作者和推荐审稿人模板。
+- `待补信息.md` — 仍需作者补充的项目。
+- `数据可用性声明_SchemeC.md` — Scheme C 数据可用性声明。
 
-- `Submission_Checklist.md` — pre-submission checklist.
-- `Author_and_Reviewer_Info.md` — author and suggested-reviewer template.
-- `Placeholders_to_Complete.md` — items requiring author confirmation.
-- `Data_Availability_Statement_CBC.md` — Scheme C data statement.
+## 投稿前仍需完成
 
-## Required before submission
-
-Complete the items in `Internal_Checklists/Placeholders_to_Complete.md`. The remaining items are the corresponding-author e-mail and ORCID, suggested reviewers, and the submission date in the Cover Letter. Choose the **Subscription / non-OA** route to avoid an APC.
+请查看 `Internal_Checklists/待补信息.md`。目前只需补充通讯作者徐德荣的邮箱和 ORCID、推荐审稿人，以及 Cover Letter 的投稿日期。投稿系统中请选择 **Subscription / non-OA** 模式。
 """
-    (pkg / "README.md").write_text(readme, encoding="utf-8")
+    (pkg / "投稿包说明.md").write_text(readme, encoding="utf-8")
 
-    manifest = """# Submission File Manifest
+    manifest = """# 投稿文件清单
 
-| Status | Path | Purpose |
+| 类别 | 路径 | 用途 |
 |---|---|---|
-| Required | `Required_Upload/Manuscript_CBC.docx` | Editable English manuscript |
-| Required | `Required_Upload/Title_Page_CBC.docx` | Title page and author details |
-| Required | `Required_Upload/Cover_Letter_CBC.docx` | Cover letter |
-| Required | `Required_Upload/Highlights_CBC.docx` | Five journal highlights |
-| Required | `Required_Upload/Graphical_Abstract_CBC.pdf` | Preferred Graphical Abstract |
-| Required | `Required_Upload/Figure_1.pdf`–`Figure_5.pdf` | Preferred vector figure files |
-| Required | `Required_Upload/Supplementary_Materials_CBC.docx` | Combined supplementary document |
-| Optional | `Optional_Upload/Declarations_CBC.docx` | Standalone declarations |
-| Optional | `Optional_Upload/Figure_Captions_CBC.docx` | Standalone figure captions |
-| Optional | `Optional_Upload/Graphical_Abstract_CBC.png` | Raster Graphical Abstract alternative |
-| Optional | `Optional_Upload/Figure_1.png`–`Figure_5.png` | Raster figure alternatives |
-| Optional | `Optional_Upload/Figure_S1.pdf` / `Figure_S1.png` | Standalone Supplementary Figure S1 |
-| Optional | `Optional_Upload/Source_Data/` | Numeric source data |
-| Optional | `Optional_Upload/robustness_metrics.csv` | Complete robustness metrics |
-| Internal | `README.md` | Package overview; do not upload |
-| Internal | `Submission_File_Manifest.md` | File manifest; do not upload |
-| Internal | `Internal_Checklists/` | Local checks and author information; do not upload |
+| 必须上传 | `Required_Upload/Manuscript_CBC.docx` | 唯一正式英文主稿 |
+| 必须上传 | `Required_Upload/Title_Page_CBC.docx` | 标题页和作者信息 |
+| 必须上传 | `Required_Upload/Cover_Letter_CBC.docx` | Cover Letter |
+| 必须上传 | `Required_Upload/Highlights_CBC.docx` | 5 条 Highlights |
+| 必须上传 | `Required_Upload/Graphical_Abstract_CBC.pdf` | 首选 Graphical Abstract |
+| 必须上传 | `Required_Upload/Figure_1.pdf`–`Figure_5.pdf` | 5 张主图的首选矢量文件 |
+| 必须上传 | `Required_Upload/Supplementary_Materials_CBC.docx` | 合并补充材料 |
+| 可选上传 | `Optional_Upload/Declarations_CBC.docx` | 独立声明文件 |
+| 可选上传 | `Optional_Upload/Figure_Captions_CBC.docx` | 独立图注 |
+| 可选上传 | `Optional_Upload/Graphical_Abstract_CBC.png` | Graphical Abstract 位图备用格式 |
+| 可选上传 | `Optional_Upload/Figure_1.png`–`Figure_5.png` | 主图位图备用格式 |
+| 可选上传 | `Optional_Upload/Figure_S1.pdf` / `Figure_S1.png` | 独立 Supplementary Figure S1 |
+| 可选上传 | `Optional_Upload/Source_Data/` | 数值源数据 |
+| 可选上传 | `Optional_Upload/robustness_metrics.csv` | 完整鲁棒性指标 |
+| 本地说明 | `投稿包说明.md` | 投稿包总览；不要上传 |
+| 本地说明 | `文件清单.md` | 文件清单；不要上传 |
+| 本地检查 | `Internal_Checklists/` | 本地检查与作者信息；不要上传 |
 """
-    (pkg / "Submission_File_Manifest.md").write_text(manifest, encoding="utf-8")
+    (pkg / "文件清单.md").write_text(manifest, encoding="utf-8")
     print("created CBC submission package:", pkg)
 
 

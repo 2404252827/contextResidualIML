@@ -30,8 +30,8 @@ def main():
             errors.append(msg)
 
     required_paths = [
-        "README.md",
-        "Submission_File_Manifest.md",
+        "投稿包说明.md",
+        "文件清单.md",
         "Required_Upload/Manuscript_CBC.docx",
         "Required_Upload/Title_Page_CBC.docx",
         "Required_Upload/Cover_Letter_CBC.docx",
@@ -54,10 +54,10 @@ def main():
         "Optional_Upload/Figure_S1.pdf",
         "Optional_Upload/Figure_S1.png",
         "Optional_Upload/robustness_metrics.csv",
-        "Internal_Checklists/Submission_Checklist.md",
-        "Internal_Checklists/Author_and_Reviewer_Info.md",
-        "Internal_Checklists/Placeholders_to_Complete.md",
-        "Internal_Checklists/Data_Availability_Statement_CBC.md",
+        "Internal_Checklists/投稿检查清单.md",
+        "Internal_Checklists/作者与审稿人信息.md",
+        "Internal_Checklists/待补信息.md",
+        "Internal_Checklists/数据可用性声明_SchemeC.md",
     ]
     for rel in required_paths:
         check((pkg / rel).exists(), f"missing package file: {rel}")
@@ -68,6 +68,14 @@ def main():
         "Graphical_Abstract",
     ]:
         check(not (pkg / legacy).exists(), f"legacy package directory remains: {legacy}")
+    for legacy_file in [
+        "README.md", "Submission_File_Manifest.md",
+        "Internal_Checklists/Submission_Checklist.md",
+        "Internal_Checklists/Author_and_Reviewer_Info.md",
+        "Internal_Checklists/Placeholders_to_Complete.md",
+        "Internal_Checklists/Data_Availability_Statement_CBC.md",
+    ]:
+        check(not (pkg / legacy_file).exists(), f"legacy English internal file remains: {legacy_file}")
 
     expected_required = {
         "Manuscript_CBC.docx", "Title_Page_CBC.docx", "Cover_Letter_CBC.docx",
@@ -192,40 +200,40 @@ def main():
         check("TableGrid" not in xml, f"Table Grid remains in {docx_path.name}")
         check("<w:shd" not in xml, f"shading remains in {docx_path.name}")
 
-    checklist_path = pkg / "Internal_Checklists" / "Submission_Checklist.md"
+    checklist_path = pkg / "Internal_Checklists" / "投稿检查清单.md"
     checklist_text = checklist_path.read_text(encoding="utf-8") if checklist_path.exists() else ""
     for s in [
-        "[x] Affiliation and mailing address confirmed: Nanchang University, 999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China.",
-        "[x] Funding statement confirmed",
-        "[x] Competing-interest statement confirmed",
-        "[x] All authors confirmed agreement with the final manuscript and its submission.",
-        "[x] AI-use disclosure wording confirmed and included in the manuscript and declarations.",
-        "[x] Scheme C reason recorded",
-        "[x] Manuscript status confirmed: not published and not under consideration elsewhere.",
+        "[x] 单位和通信地址已确认：Nanchang University, 999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China。",
+        "[x] 基金声明已确认",
+        "[x] 利益冲突声明已确认",
+        "[x] 所有作者确认同意最终稿件及其投稿。",
+        "[x] AI 使用声明措辞已确认，并已写入稿件和 Declarations。",
+        "[x] Scheme C 原因已写入",
+        "[x] 稿件状态已确认：未发表，且未在其他期刊同时投稿。",
     ]:
         check(s in checklist_text, f"submission checklist missing confirmation: {s}")
 
-    placeholders_path = pkg / "Internal_Checklists" / "Placeholders_to_Complete.md"
+    placeholders_path = pkg / "Internal_Checklists" / "待补信息.md"
     placeholders = placeholders_path.read_text(encoding="utf-8") if placeholders_path.exists() else ""
-    for item in ["e-mail", "ORCID", "reviewers", "submission date"]:
-        check(item.lower() in placeholders.lower(), f"placeholder checklist missing: {item}")
-    for resolved in ["funding", "competing", "all authors", "scheme c", "department", "ai-use"]:
-        check(resolved not in placeholders.lower(), f"resolved item remains in placeholder list: {resolved}")
+    for item in ["邮箱", "ORCID", "推荐审稿人", "投稿日期"]:
+        check(item in placeholders, f"placeholder checklist missing: {item}")
+    for resolved in ["基金", "利益冲突", "所有作者", "Scheme C", "AI 使用", "单位"]:
+        check(resolved not in placeholders, f"resolved item remains in placeholder list: {resolved}")
 
-    data_path = pkg / "Internal_Checklists" / "Data_Availability_Statement_CBC.md"
+    data_path = pkg / "Internal_Checklists" / "数据可用性声明_SchemeC.md"
     data_statement = data_path.read_text(encoding="utf-8") if data_path.exists() else ""
     check("Scheme C" in data_statement and "https://github.com/2404252827/contextResidualIML" in data_statement,
           "Scheme C data statement incomplete")
-    check("intermediate derived artifacts that can be regenerated" in data_statement,
+    check("中间派生结果" in data_statement and "可由公开原始数据和分析代码重新生成" in data_statement,
           "Scheme C reason missing from data statement")
-    check("must be completed" not in data_statement, "Scheme C data statement still contains placeholder language")
+    check("待补充" not in data_statement, "Scheme C data statement still contains placeholder language")
 
-    readme = (pkg / "README.md").read_text(encoding="utf-8") if (pkg / "README.md").exists() else ""
-    for s in ["Required_Upload", "Optional_Upload", "Internal_Checklists", "Do not upload both PDF and PNG", "Subscription / non-OA"]:
+    readme = (pkg / "投稿包说明.md").read_text(encoding="utf-8") if (pkg / "投稿包说明.md").exists() else ""
+    for s in ["Required_Upload", "Optional_Upload", "Internal_Checklists", "同一张图不要同时上传 PDF 和 PNG", "Subscription / non-OA"]:
         check(s in readme, f"package README missing: {s}")
 
-    manifest = (pkg / "Submission_File_Manifest.md").read_text(encoding="utf-8") if (pkg / "Submission_File_Manifest.md").exists() else ""
-    for s in ["Required", "Optional", "Internal"]:
+    manifest = (pkg / "文件清单.md").read_text(encoding="utf-8") if (pkg / "文件清单.md").exists() else ""
+    for s in ["必须上传", "可选上传", "本地说明"]:
         check(s in manifest, f"package manifest missing status: {s}")
 
     if errors:
