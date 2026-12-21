@@ -33,7 +33,7 @@ HCT116 留出测试集（17,559 个位点；734 个阳性）：
 │   ├── datasets/                  数据缓存与 DataLoader
 │   ├── analysis/                  数据审计、机制控制、HepG2 与鲁棒性分析
 │   ├── figures/                   Figure 1–5 与 Supplementary Figure S1 绘图脚本
-│   ├── paper_build/               中英文 Word 构建、CBC 投稿包、引文核查和质量检查脚本
+│   ├── paper_build/               中英文 Word 构建、CBC 投稿包、引文核查、自动格式检查与公开论文数据
 │   └── experiments/               本地实验输出（Git 忽略）
 ├── PROJECT_STATE.md               项目状态、最终结果与限制
 ├── 项目文件说明.md                 项目文件与结果路径说明
@@ -55,6 +55,10 @@ HCT116 留出测试集（17,559 个位点；734 个阳性）：
 ```powershell
 & 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_chinese_docx.py --output-name '论文初稿_中文_系统泛化更新.docx'
 & 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_chinese_docx.py --docx 'C:\Users\86157\Desktop\NCU作业\论文\文章\论文初稿_中文_系统泛化更新.docx'
+& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_english_docx.py --output-name '论文初稿_英文_CBC.docx'
+& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_english_docx.py --docx 'C:\Users\86157\Desktop\NCU作业\论文\文章\论文初稿_英文_CBC.docx'
+& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_cbc_submission_package.py
+& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_cbc_submission_package.py
 ```
 
 ## 定位与边界

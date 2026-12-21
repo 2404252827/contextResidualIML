@@ -6,20 +6,25 @@ from pathlib import Path
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.shared import Pt, Cm
+from PIL import Image
+
+from build_docx_common import add_marked_text, add_table as add_cbc_table
 
 ARTICLE_DIR = Path(r"C:\Users\86157\Desktop\NCU作业\论文\文章")
 PAPER_DIR = ARTICLE_DIR.parent
 FIG_PNG = PAPER_DIR / "图片" / "png"
 FIG_PDF = PAPER_DIR / "图片" / "pdf"
-SOURCE_DATA = PAPER_DIR / "图片" / "source_data"
-ROBUSTNESS_DIR = Path(r"D:\Program_projects\m6Anet\work\segm6a\experiments\robustness")
+REPO_PUBLICATION_DATA = Path(__file__).resolve().parent / "publication_data"
+SOURCE_DATA = REPO_PUBLICATION_DATA / "figure_source_data"
+ROBUSTNESS_DIR = REPO_PUBLICATION_DATA / "summary_results"
 DEFAULT_PACKAGE = PAPER_DIR / "投稿_CBC"
 
 TITLE = "ContextResidualMIL: a context-aware residual extension of m6Anet for nanopore direct RNA m6A detection"
-AUTHORS = "Xiang Li, Derong Xu*"
-AFFILIATION = "Nanchang University, Nanchang, Jiangxi, China"
+AUTHORS_PLAIN = "Xiang Li, Derong Xu"
+AUTHORS_MARKED = "Xiang Li^{a}, Derong Xu^{a,*}"
+AFFILIATION = "Nanchang University, 999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China"
+CORRESPONDING_EMAIL = "[to be completed]"
 
 HIGHLIGHTS = [
     "ContextResidualMIL extends m6Anet with read-context and position contrasts.",
@@ -72,23 +77,40 @@ def heading(doc, text, size=13):
     return para(doc, text, size=size, bold=True, space_after=6)
 
 
+def centered_marked(doc, text, size=11, space_after=6):
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_after = Pt(space_after)
+    add_marked_text(p, text, "Times New Roman", size, color=(40, 40, 40))
+    return p
+
+
+def copy_png_with_dpi(src: Path, dst: Path, dpi: int = 300):
+    with Image.open(src) as im:
+        im.save(dst, format="PNG", dpi=(dpi, dpi))
+
+
 def make_title_page(path: Path):
     doc = new_doc()
     para(doc, "Title Page", size=14, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=12)
     para(doc, TITLE, size=15, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=12)
-    para(doc, AUTHORS, size=12, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=4)
-    para(doc, AFFILIATION, size=11, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=16)
+    centered_marked(doc, AUTHORS_MARKED, size=12, space_after=4)
+    centered_marked(doc, f"^{{a}} {AFFILIATION}", size=11, space_after=8)
+    centered_marked(doc, "*Corresponding author: Derong Xu. E-mail: [to be completed].", size=10, space_after=16)
+
     heading(doc, "Article type")
     para(doc, "Research article")
     heading(doc, "Running title")
     para(doc, "ContextResidualMIL for nanopore m6A detection")
     heading(doc, "Authors and affiliations")
-    para(doc, "Xiang Li (first author)\nNanchang University, Nanchang, Jiangxi, China\nE-mail: [to be completed]\nORCID: [to be completed]")
-    para(doc, "Derong Xu* (corresponding author)\nNanchang University, Nanchang, Jiangxi, China\nE-mail: [to be completed]\nORCID: [to be completed]\n*Corresponding author")
+    para(doc, "a. " + AFFILIATION)
+    para(doc, "Xiang Li (first author)\nNanchang University\nE-mail: [to be completed]\nORCID: [to be completed]")
+    para(doc, "Derong Xu (corresponding author)\nNanchang University\nE-mail: [to be completed]\nORCID: [to be completed]")
+    para(doc, "*Corresponding author. Responsibility includes communication during peer review, publication, and post-publication inquiries.")
     heading(doc, "Keywords")
-    para(doc, "nanopore direct RNA sequencing; m6A; multiple-instance learning; read-context Transformer; calibration; domain generalization and robustness")
+    para(doc, "nanopore direct RNA sequencing; m6A; multiple-instance learning; read-context Transformer; calibration; domain generalization; robustness")
     heading(doc, "Manuscript information")
-    para(doc, "Main text figures: 6 (Figures 1–5 and Supplementary Figure S1)\nMain text tables: 8 (Tables 1–3 and Appendix Tables A1–A5)\nReferences: 36\nCode repository: https://github.com/2404252827/contextResidualIML")
+    para(doc, "Main figures: 5 (Figures 1–5)\nSupplementary figures: 1 (Supplementary Figure S1)\nMain tables: 3 (Tables 1–3)\nAppendix tables: 5 (Tables B.1–B.4 and C.1)\nReferences: 36\nCode repository: https://github.com/2404252827/contextResidualIML")
     doc.save(str(path))
 
 
@@ -99,11 +121,11 @@ def make_cover_letter(path: Path):
     para(doc, "Dear Editor-in-Chief,", size=11, space_after=10)
     para(doc, f"We are pleased to submit our manuscript entitled \"{TITLE}\" for consideration as a research article in Computational Biology and Chemistry.", space_after=8)
     para(doc, "Nanopore direct RNA sequencing enables transcriptome-wide m6A detection, but existing supervised methods usually encode each read independently and pool read-level scores without explicitly modeling interactions among reads from the same site. We present ContextResidualMIL, a context-aware residual extension of m6Anet that retains an m6Anet-compatible read branch and noisy-OR anchor while adding 9-dimensional position-contrast features, motif-aware three-position soft segmentation, a permutation-equivariant read-context Transformer, gated attention pooling, multi-statistic read summaries, and residual calibration. Consistency is used only as an auxiliary training regularizer.", space_after=8)
-    para(doc, "The study provides a rigorous five-seed evaluation on HCT116, including parameter-matched wide MLP baselines, paired bootstrap analysis, single-factor ablation, coverage-stratified performance, calibration analysis, mechanism controls, and inference-time robustness. ContextResidualMIL achieved ensemble ROC/PR AUC of 0.9390 ± 0.0010 / 0.5369 ± 0.0022, compared with 0.9198 ± 0.0007 / 0.4833 ± 0.0040 for m6Anet and 0.8627 ± 0.0018 / 0.3437 ± 0.0036 for the parameter-matched wide MLP. We also report a systematic HepG2 generalization analysis that distinguishes unreliable zero-shot transfer from learnable in-domain adaptation, with an explicit bundled-domain-shift boundary. Inference-time robustness analysis is provided as a supplementary appendix and figure.", space_after=8)
-    para(doc, "We believe the work fits the scope of Computational Biology and Chemistry because it develops and critically evaluates a computational method for nanopore RNA modification detection, with transparent reporting of component contributions, calibration, external generalization, and limitations. The manuscript has not been published elsewhere and is not under consideration by another journal [authors to confirm]. All authors have read and approved the submitted version and agree to its submission [authors to confirm].", space_after=8)
-    para(doc, "Suggested reviewers can be provided in the submission system. The code and figure scripts are publicly available at https://github.com/2404252827/contextResidualIML. Competing-interest information is provided in the manuscript declarations [authors to confirm].", space_after=12)
+    para(doc, "The study provides a rigorous five-seed evaluation on HCT116, including parameter-matched wide MLP baselines, paired bootstrap analysis, single-factor ablation, coverage-stratified performance, calibration analysis, mechanism controls, and inference-time robustness. ContextResidualMIL achieved ensemble ROC/PR AUC of 0.9390 ± 0.0010 / 0.5369 ± 0.0022, compared with 0.9198 ± 0.0007 / 0.4833 ± 0.0040 for m6Anet and 0.8627 ± 0.0018 / 0.3437 ± 0.0036 for the parameter-matched wide MLP. We also report a systematic HepG2 generalization analysis that distinguishes unreliable zero-shot transfer from learnable in-domain adaptation, with an explicit bundled-domain-shift boundary. Inference-time robustness analysis is provided in Appendix C and Supplementary Figure S1.", space_after=8)
+    para(doc, "This work fits the scope of Computational Biology and Chemistry because it develops and critically evaluates a computational method for nanopore RNA modification detection, with transparent reporting of component contributions, calibration, external generalization, and limitations. The manuscript has not been published elsewhere and is not under consideration by another journal [authors to confirm]. All authors have read and approved the submitted version and agree to its submission [authors to confirm].", space_after=8)
+    para(doc, "Suggested reviewers can be provided in the submission system. Code, figure-generation scripts, source data underlying the figures, and summary result files are publicly available at https://github.com/2404252827/contextResidualIML. Competing-interest information is provided in the manuscript declarations [authors to confirm].", space_after=12)
     para(doc, "Sincerely,", space_after=4)
-    para(doc, "Derong Xu\nOn behalf of all authors\nNanchang University, Nanchang, Jiangxi, China\nE-mail: [to be completed]")
+    para(doc, "Derong Xu\nOn behalf of all authors\nNanchang University\n999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China\nE-mail: [to be completed]")
     doc.save(str(path))
 
 
@@ -131,53 +153,62 @@ def make_declarations(path: Path):
     para(doc, "The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper. [Authors to confirm before submission.]")
     heading(doc, "Funding")
     para(doc, "[To be completed by the authors.]")
-    heading(doc, "Data and code availability")
-    para(doc, "The code and figure scripts are publicly available at https://github.com/2404252827/contextResidualIML. HCT116 labelled data and the m6Anet model are available from the m6Anet project and SG-NEx. HepG2 processed data are available from SG-NEx; external labels are from m6A-Atlas and GSE121942. Derived caches, model checkpoints, and full experiment outputs are available from the corresponding author upon reasonable request.")
+    heading(doc, "Data availability")
+    para(doc, "All primary datasets analyzed in this study are publicly available from the m6Anet project and SG-NEx (HCT116 and HepG2 processed data), m6A-Atlas, and NCBI GEO accession GSE121942 (external labels). Code, figure-generation scripts, source data underlying Figures 2–5 and Supplementary Figure S1, and summary result files are publicly available at https://github.com/2404252827/contextResidualIML. Derived caches, model checkpoints, and full intermediate experiment outputs were not deposited in a third-party repository because [authors to complete: state the reason required by the journal's Scheme C]; they are available from the corresponding author upon reasonable request.")
+    heading(doc, "Use of AI-assisted technologies")
+    para(doc, "During the preparation of this work, the authors used AI-assisted tools for language editing and code documentation. The authors reviewed and edited all content and take full responsibility for the final manuscript. [Authors to confirm the final disclosure against the current Elsevier policy.]")
     heading(doc, "Acknowledgements")
     para(doc, "We thank the developers of m6Anet, SG-NEx, and m6A-Atlas for making data, code, and resources publicly available.")
-    heading(doc, "Use of AI-assisted technologies")
-    para(doc, "During the preparation of this work, the authors used AI-assisted tools for language editing and code documentation. The authors reviewed and edited all content and take full responsibility for the final manuscript. [Authors to confirm journal policy and wording.]")
     heading(doc, "Author contact details")
-    para(doc, "Xiang Li (first author), Nanchang University, Nanchang, Jiangxi, China. E-mail: [to be completed]. ORCID: [to be completed].")
-    para(doc, "Derong Xu (corresponding author), Nanchang University, Nanchang, Jiangxi, China. E-mail: [to be completed]. ORCID: [to be completed].")
+    para(doc, "Xiang Li (first author), Nanchang University, 999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China. E-mail: [to be completed]. ORCID: [to be completed].")
+    para(doc, "Derong Xu (corresponding author), Nanchang University, 999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China. E-mail: [to be completed]. ORCID: [to be completed].")
     doc.save(str(path))
 
 
 def make_supplementary_docx(path: Path):
     doc = new_doc()
     para(doc, "Supplementary Materials", size=14, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=12)
-    para(doc, "ContextResidualMIL: a context-aware residual extension of m6Anet for nanopore direct RNA m6A detection", size=12, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=6)
-    para(doc, "Xiang Li, Derong Xu*", size=11, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=12)
+    para(doc, TITLE, size=12, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=6)
+    centered_marked(doc, AUTHORS_MARKED, size=11, space_after=2)
+    centered_marked(doc, f"^{{a}} {AFFILIATION}", size=9.5, space_after=12)
+
     heading(doc, "Supplementary Figure S1")
     img = FIG_PNG / "Figure_S1_robustness.png"
+    if not img.exists():
+        raise FileNotFoundError(img)
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.add_run().add_picture(str(img), width=Cm(16.5))
     para(doc, "Supplementary Figure S1. Inference-time input-perturbation robustness of ContextResidualMIL. a,d, Read subsampling; b,e, Gaussian feature noise; c,f, flank dropout. Values are threshold-free ROC/PR AUC on the HCT116 test set (17,559 sites; 734 positives), shown as mean ± s.d. across three evaluation view seeds (42, 123, and 2024). ContextResidualMIL and the parameter-matched wide MLP are five-seed ensembles; m6Anet is the one-model, five-view reference. All perturbations were applied at inference only; no model was retrained.", size=9, italic=True, space_after=12)
-    heading(doc, "Table A5. Main PR AUC summary for inference-time robustness")
-    headers = ["Perturbation", "ContextResidualMIL PR", "m6Anet PR", "Wide MLP PR", "ΔPR (final − clean)"]
-    rows = [
-        ["Clean (20 reads)", "0.5369 ± 0.0022", "0.4833 ± 0.0040", "0.3437 ± 0.0036", "—"],
-        ["10 reads", "0.5311 ± 0.0024", "0.4733 ± 0.0058", "0.3318 ± 0.0010", "−0.0058"],
-        ["5 reads", "0.4999 ± 0.0062", "0.4551 ± 0.0060", "0.3071 ± 0.0022", "−0.0370"],
-        ["Gaussian noise σ = 0.20", "0.5360 ± 0.0031", "0.4829 ± 0.0072", "0.3391 ± 0.0039", "−0.0010"],
-        ["Flank dropout p = 0.50", "0.4995 ± 0.0026", "0.4501 ± 0.0036", "0.3328 ± 0.0065", "−0.0374"],
+
+    add_cbc_table(
+        doc,
+        "Table C.1. Main PR AUC summary for inference-time robustness. Values are mean ± s.d. across three evaluation view seeds (42, 123, and 2024); ΔPR is the paired mean difference of ContextResidualMIL relative to the clean condition. Full ROC/PR curve data are provided in Supplementary Figure S1 and supplementary source data.",
+        ["Perturbation", "ContextResidualMIL PR ↑", "m6Anet PR ↑", "Wide MLP PR ↑", "ΔPR (final − clean)"],
+        [
+            ["Clean (20 reads)", "0.5369 ± 0.0022", "0.4833 ± 0.0040", "0.3437 ± 0.0036", "—"],
+            ["10 reads", "0.5311 ± 0.0024", "0.4733 ± 0.0058", "0.3318 ± 0.0010", "−0.0058"],
+            ["5 reads", "0.4999 ± 0.0062", "0.4551 ± 0.0060", "0.3071 ± 0.0022", "−0.0370"],
+            ["Gaussian noise σ = 0.20", "0.5360 ± 0.0031", "0.4829 ± 0.0072", "0.3391 ± 0.0039", "−0.0010"],
+            ["Flank dropout p = 0.50", "0.4995 ± 0.0026", "0.4501 ± 0.0036", "0.3328 ± 0.0065", "−0.0374"],
+        ],
+        font_size=8.5,
+        lang="en",
+        widths_cm=[3.9, 3.5, 3.0, 3.0, 3.1],
+    )
+
+    heading(doc, "Supplementary file inventory")
+    inventory = [
+        "Supplementary_Materials_CBC.docx — combined supplementary document containing Supplementary Figure S1, Table C.1, and this file inventory.",
+        "Figure_S1.pdf / Figure_S1.png — standalone supplementary figure showing inference-time robustness.",
+        "Source_Data/*.csv — numeric source data underlying Figures 2–5 and Supplementary Figure S1.",
+        "robustness_metrics.csv — long-form metrics for the complete inference-time robustness evaluation.",
     ]
-    table = doc.add_table(rows=1, cols=len(headers))
-    table.style = "Table Grid"
-    table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    for i, h in enumerate(headers):
-        cell = table.rows[0].cells[i]
-        cell.text = ""
-        r = cell.paragraphs[0].add_run(h)
-        set_font(r, size=8.5, bold=True)
-    for row in rows:
-        cells = table.add_row().cells
-        for i, val in enumerate(row):
-            cells[i].text = ""
-            r = cells[i].paragraphs[0].add_run(val)
-            set_font(r, size=8.5)
-    para(doc, "Full robustness metrics and source data are provided as CSV files in the Source_Data folder and at https://github.com/2404252827/contextResidualIML.", size=9, italic=True, space_after=0)
+    for item in inventory:
+        p = doc.add_paragraph(style="List Bullet")
+        p.paragraph_format.space_after = Pt(4)
+        r = p.add_run(item)
+        set_font(r, size=10)
     doc.save(str(path))
 
 
@@ -204,15 +235,27 @@ def write_checklists(pkg: Path):
     checklist = """# CBC Submission Checklist
 
 ## Must be completed before submission
-- [ ] Confirm corresponding author e-mail and ORCID for Derong Xu.
-- [ ] Confirm first-author e-mail and ORCID for Xiang Li.
-- [ ] Confirm the exact affiliation/address and department for Nanchang University.
+- [ ] Confirm the corresponding author e-mail and ORCID for Derong Xu.
+- [ ] Confirm the first-author e-mail and ORCID for Xiang Li.
+- [ ] Confirm the exact department, postal address, and postcode for Nanchang University.
 - [ ] Confirm the funding statement (currently a placeholder).
 - [ ] Confirm the competing-interest statement.
 - [ ] Confirm all authors have read and approved the final manuscript.
 - [ ] Confirm the manuscript is not published and not under consideration elsewhere.
 - [ ] Confirm the final AI-use disclosure wording against the current Elsevier policy.
-- [ ] Verify the current Computational Biology and Chemistry Guide for Authors for article type, abstract/word limits, highlights, reference style, figure formats, and title-page requirements.
+- [ ] Complete the journal-required Scheme C reason for not depositing derived caches, checkpoints, and full intermediate outputs.
+- [ ] Confirm that no third-party material requiring permission appears in the Graphical Abstract or figures.
+
+## Format checks completed
+- [x] Abstract ≤250 words; no citations.
+- [x] 7 English keywords; none contains “and” or “of”.
+- [x] 5 Highlights; each ≤85 characters including spaces.
+- [x] Editable equations numbered (1)–(8); appendix equation (A.1).
+- [x] Editable tables numbered Tables 1–3, B.1–B.4, and C.1; no vertical rules or shading.
+- [x] Figures supplied as separate files with logical names Figure_1–Figure_5 and Figure_S1.
+- [x] Author–year in-text citations and alphabetical reference list (36 references).
+- [x] Graphical Abstract supplied separately at landscape aspect ratio and >1328 pixels wide.
+- [x] Declarations, CRediT statement, Acknowledgements, and Scheme C data statement included.
 
 ## Journal and publication route
 - [ ] Submit to Computational Biology and Chemistry (Elsevier).
@@ -220,39 +263,38 @@ def write_checklists(pkg: Path):
 - [ ] Verify whether any page charges or color charges apply in the current Guide for Authors.
 
 ## Files to upload
-- [ ] Manuscript_CBC.docx (or the journal-required PDF/LaTeX version)
-- [ ] Title_Page_CBC.docx
-- [ ] Cover_Letter_CBC.docx
-- [ ] Highlights_CBC.docx
-- [ ] Figure_Captions_CBC.docx (if the submission system asks for separate captions)
-- [ ] Figures 1–5 as separate files (PDF/PNG/TIFF; 300 dpi or vector where possible)
-- [ ] Supplementary_Materials_CBC.docx
-- [ ] Supplementary Figure S1 and Source Data CSVs
-- [ ] Declarations_CBC.docx (if not already covered by the manuscript)
+- [ ] `01_Manuscript/Manuscript_CBC.docx` — editable manuscript.
+- [ ] `02_Title_Page/Title_Page_CBC.docx` — title page with author and affiliation details.
+- [ ] `03_Cover_Letter/Cover_Letter_CBC.docx` — cover letter.
+- [ ] `04_Highlights/Highlights_CBC.docx` — five highlights.
+- [ ] `05_Declarations/Declarations_CBC.docx` — declarations (if not entered directly in the system).
+- [ ] `06_Figures/Figure_1.pdf`–`Figure_5.pdf` — preferred vector figure files; PNG versions supplied as alternates.
+- [ ] `06_Figures/Figure_Captions_CBC.docx` — standalone captions.
+- [ ] `Graphical_Abstract/Graphical_Abstract_CBC.pdf` — preferred Graphical Abstract; PNG version supplied as alternative.
+- [ ] `07_Supplementary/Supplementary_Materials_CBC.docx` — combined supplement.
+- [ ] `07_Supplementary/Figure_S1.pdf` — supplementary figure.
+- [ ] `07_Supplementary/Source_Data/` — source data CSVs.
+- [ ] `07_Supplementary/robustness_metrics.csv` — complete robustness metrics.
 
-## Suggested reviewers
-- [ ] Provide 5–8 independent experts in nanopore RNA modification, m6A detection, or multiple-instance learning.
-- [ ] Do not suggest collaborators, recent co-authors, or people from the same institution.
-- [ ] Fill the reviewer template in Author_and_Reviewer_Info.md.
-
-## Submission system checks
-- [ ] Confirm the order and spelling of all author names.
+## Submission-system checks
+- [ ] Confirm author order: Xiang Li (first author), Derong Xu (corresponding author).
 - [ ] Confirm the corresponding author is marked correctly.
-- [ ] Confirm keywords, highlights, and abstract are pasted into the system.
+- [ ] Paste the final abstract, keywords, and highlights into the submission system.
 - [ ] Confirm the GitHub repository is public: https://github.com/2404252827/contextResidualIML
-- [ ] Confirm all figure/table numbers in the system match the manuscript.
+- [ ] Confirm every figure and table number in the system matches the manuscript.
 - [ ] Confirm the cover letter is addressed to the Editor-in-Chief and all statements are accurate.
+- [ ] Keep the Journal’s generated submission PDF for final visual inspection before clicking Submit.
 """
     (pkg / "08_Checklists" / "Submission_Checklist.md").write_text(checklist, encoding="utf-8")
 
-    info = """# Author and Reviewer Information
+    info = f"""# Author and Reviewer Information
 
 ## Authors
 
 | Order | Name | Role | Affiliation | E-mail | ORCID |
 |---:|---|---|---|---|---|
-| 1 | Xiang Li | First author | Nanchang University, Nanchang, Jiangxi, China | [to be completed] | [to be completed] |
-| 2 | Derong Xu | Corresponding author | Nanchang University, Nanchang, Jiangxi, China | [to be completed] | [to be completed] |
+| 1 | Xiang Li | First author | {AFFILIATION} | [to be completed] | [to be completed] |
+| 2 | Derong Xu | Corresponding author | {AFFILIATION} | [to be completed] | [to be completed] |
 
 ## Suggested reviewers (to be completed by the authors)
 
@@ -271,10 +313,35 @@ Notes:
 
 ## Submission contact
 
-- Corresponding author: Derong Xu, Nanchang University, Nanchang, Jiangxi, China.
+- Corresponding author: Derong Xu.
+- Affiliation: {AFFILIATION}.
 - E-mail: [to be completed].
 """
     (pkg / "08_Checklists" / "Author_and_Reviewer_Info.md").write_text(info, encoding="utf-8")
+
+    placeholders = """# Items that cannot be completed without author confirmation
+
+1. Xiang Li e-mail address and ORCID.
+2. Derong Xu e-mail address and ORCID.
+3. Exact department name at Nanchang University, if the journal requires departmental affiliation.
+4. Funding statement.
+5. Confirmation of the competing-interest statement.
+6. Confirmation that all authors approved the final version and that the manuscript is not under consideration elsewhere.
+7. Journal-required Scheme C reason for not depositing derived caches, model checkpoints, and full intermediate outputs.
+8. 5–8 suggested independent reviewers.
+9. Confirmation of the AI-use disclosure wording against the current Elsevier policy.
+
+All other CBC formatting items in this package are prepared. Do not upload until the items above are resolved.
+"""
+    (pkg / "08_Checklists" / "Placeholders_to_Complete.md").write_text(placeholders, encoding="utf-8")
+
+    data_statement = f"""# Data Availability Statement (CBC Scheme C)
+
+All primary datasets analyzed in this study are publicly available from the m6Anet project and SG-NEx (HCT116 and HepG2 processed data), m6A-Atlas, and NCBI GEO accession GSE121942 (external labels). Code, figure-generation scripts, source data underlying Figures 2–5 and Supplementary Figure S1, and summary result files are publicly available at https://github.com/2404252827/contextResidualIML. Derived caches, model checkpoints, and full intermediate experiment outputs were not deposited in a third-party repository because [authors to complete: state the reason required by the journal's Scheme C]; they are available from the corresponding author upon reasonable request.
+
+**Why this needs confirmation:** the supplied CBC guide states that Scheme C applies to this journal. The journal therefore requires either public repository deposit/linking or an explicit reason for data that cannot be shared. The sentence in brackets must be completed before submission.
+"""
+    (pkg / "08_Checklists" / "Data_Availability_Statement_CBC.md").write_text(data_statement, encoding="utf-8")
 
 
 def main():
@@ -282,8 +349,31 @@ def main():
     ap.add_argument("--package-dir", default=str(DEFAULT_PACKAGE))
     args = ap.parse_args()
     pkg = Path(args.package_dir)
-    for sub in ["01_Manuscript", "02_Title_Page", "03_Cover_Letter", "04_Highlights", "05_Declarations", "06_Figures", "07_Supplementary", "08_Checklists"]:
+    subdirs = [
+        "01_Manuscript", "02_Title_Page", "03_Cover_Letter", "04_Highlights",
+        "05_Declarations", "06_Figures", "07_Supplementary", "08_Checklists",
+        "Graphical_Abstract",
+    ]
+    for sub in subdirs:
         (pkg / sub).mkdir(parents=True, exist_ok=True)
+
+    # Remove duplicate preview PDFs and legacy long-form figure names from earlier builds.
+    stale_relative = [
+        "01_Manuscript/Manuscript_CBC.pdf",
+        "02_Title_Page/Title_Page_CBC.pdf",
+        "03_Cover_Letter/Cover_Letter_CBC.pdf",
+        "04_Highlights/Highlights_CBC.pdf",
+        "05_Declarations/Declarations_CBC.pdf",
+        "06_Figures/Figure_Captions_CBC.pdf",
+        "07_Supplementary/Supplementary_Materials_CBC.pdf",
+        "07_Supplementary/Figure_S1_robustness.pdf",
+        "07_Supplementary/Figure_S1_robustness.png",
+        "07_Supplementary/Figure_S1_robustness.csv",
+    ]
+    for rel in stale_relative:
+        target = pkg / rel
+        if target.exists():
+            target.unlink()
 
     manuscript = ARTICLE_DIR / "论文初稿_英文_CBC.docx"
     if not manuscript.exists():
@@ -298,24 +388,67 @@ def main():
     make_supplementary_docx(pkg / "07_Supplementary" / "Supplementary_Materials_CBC.docx")
     write_checklists(pkg)
 
-    fig_names = ["Figure_1_architecture", "Figure_2_main_performance", "Figure_3_ablation", "Figure_4_coverage_calibration", "Figure_5_external_validation"]
-    for name in fig_names:
-        for ext, src_dir in [("png", FIG_PNG), ("pdf", FIG_PDF)]:
-            src = src_dir / f"{name}.{ext}"
-            if src.exists():
-                shutil.copy2(src, pkg / "06_Figures" / src.name)
-    for ext, src_dir in [("png", FIG_PNG), ("pdf", FIG_PDF)]:
-        src = src_dir / f"Figure_S1_robustness.{ext}"
-        if src.exists():
-            shutil.copy2(src, pkg / "07_Supplementary" / src.name)
-    for src in [SOURCE_DATA / "Figure_S1_robustness.csv", ROBUSTNESS_DIR / "robustness_metrics.csv"]:
-        if src.exists():
-            shutil.copy2(src, pkg / "07_Supplementary" / src.name)
-    if SOURCE_DATA.exists():
-        dest = pkg / "07_Supplementary" / "Source_Data"
-        dest.mkdir(parents=True, exist_ok=True)
-        for src in SOURCE_DATA.glob("*.csv"):
-            shutil.copy2(src, dest / src.name)
+    figure_map = [
+        ("Figure_1_architecture", "Figure_1"),
+        ("Figure_2_main_performance", "Figure_2"),
+        ("Figure_3_ablation", "Figure_3"),
+        ("Figure_4_coverage_calibration", "Figure_4"),
+        ("Figure_5_external_validation", "Figure_5"),
+    ]
+    legacy_figures = []
+    for src_stem, dst_stem in figure_map:
+        legacy_figures.extend([f"{src_stem}.pdf", f"{src_stem}.png"])
+        src_pdf = FIG_PDF / f"{src_stem}.pdf"
+        src_png = FIG_PNG / f"{src_stem}.png"
+        if not src_pdf.exists() or not src_png.exists():
+            raise FileNotFoundError(f"missing figure source: {src_pdf} / {src_png}")
+        shutil.copy2(src_pdf, pkg / "06_Figures" / f"{dst_stem}.pdf")
+        copy_png_with_dpi(src_png, pkg / "06_Figures" / f"{dst_stem}.png")
+    for name in legacy_figures:
+        stale = pkg / "06_Figures" / name
+        if stale.exists():
+            stale.unlink()
+
+    ga_png_source = FIG_PNG / "Figure_1_architecture.png"
+    ga_pdf_source = FIG_PDF / "Figure_1_architecture.pdf"
+    with Image.open(ga_png_source) as im:
+        if im.width < 1328 or im.width < im.height:
+            raise ValueError(f"Graphical Abstract image must be landscape and at least 1328 px wide: {im.size}")
+    shutil.copy2(ga_pdf_source, pkg / "Graphical_Abstract" / "Graphical_Abstract_CBC.pdf")
+    copy_png_with_dpi(ga_png_source, pkg / "Graphical_Abstract" / "Graphical_Abstract_CBC.png")
+
+    supp_pdf = FIG_PDF / "Figure_S1_robustness.pdf"
+    supp_png = FIG_PNG / "Figure_S1_robustness.png"
+    if not supp_pdf.exists() or not supp_png.exists():
+        raise FileNotFoundError("missing Supplementary Figure S1 source")
+    shutil.copy2(supp_pdf, pkg / "07_Supplementary" / "Figure_S1.pdf")
+    copy_png_with_dpi(supp_png, pkg / "07_Supplementary" / "Figure_S1.png")
+
+    robustness_csv = ROBUSTNESS_DIR / "robustness_metrics.csv"
+    if robustness_csv.exists():
+        shutil.copy2(robustness_csv, pkg / "07_Supplementary" / "robustness_metrics.csv")
+    if not SOURCE_DATA.exists():
+        raise FileNotFoundError(f"source data directory not found: {SOURCE_DATA}")
+    dest = pkg / "07_Supplementary" / "Source_Data"
+    dest.mkdir(parents=True, exist_ok=True)
+    for src in sorted(SOURCE_DATA.glob("*.csv")):
+        shutil.copy2(src, dest / src.name)
+
+    (pkg / "Graphical_Abstract" / "README.md").write_text(
+        "# Graphical Abstract\n\n"
+        "The Graphical Abstract summarizes the ContextResidualMIL architecture and inference path. "
+        "`Graphical_Abstract_CBC.pdf` is the preferred vector file; `Graphical_Abstract_CBC.png` is "
+        "provided as an alternative and has a landscape aspect ratio with width well above 1328 pixels.\n",
+        encoding="utf-8",
+    )
+    (pkg / "07_Supplementary" / "README.md").write_text(
+        "# Supplementary Files\n\n"
+        "- `Supplementary_Materials_CBC.docx` — combined supplementary document with Supplementary Figure S1, Table C.1, and the file inventory.\n"
+        "- `Figure_S1.pdf` and `Figure_S1.png` — standalone inference-time robustness figure.\n"
+        "- `robustness_metrics.csv` — complete long-form metrics for all perturbation conditions.\n"
+        "- `Source_Data/` — numeric source data underlying Figures 2–5 and Supplementary Figure S1.\n",
+        encoding="utf-8",
+    )
 
     readme = f"""# CBC Submission Package
 
@@ -323,25 +456,51 @@ This folder contains the submission materials for:
 
 **{TITLE}**
 
-Authors: {AUTHORS}  
+Authors: {AUTHORS_PLAIN}<br>
 Affiliation: {AFFILIATION}
 
 ## Contents
 
-- `01_Manuscript/Manuscript_CBC.docx` — English manuscript in Elsevier/CBC style with embedded figures, tables, declarations, references, and appendices.
-- `02_Title_Page/Title_Page_CBC.docx` — title page with author and affiliation placeholders.
+- `01_Manuscript/Manuscript_CBC.docx` — English manuscript in CBC style with embedded figures, editable tables, native Word equations, author–year citations, declarations, references, and appendices.
+- `02_Title_Page/Title_Page_CBC.docx` — title page with superscript affiliations, corresponding-author designation, and author-contact placeholders.
 - `03_Cover_Letter/Cover_Letter_CBC.docx` — cover letter draft.
-- `04_Highlights/Highlights_CBC.docx` — five highlights (each ≤85 characters).
-- `05_Declarations/Declarations_CBC.docx` — CRediT, competing interest, funding placeholder, data/code availability, acknowledgements, and AI-use disclosure.
-- `06_Figures/` — separate figure files (PNG/PDF) and figure captions.
-- `07_Supplementary/` — Supplementary Figure S1, robust table, source data, and standalone supplementary document.
-- `08_Checklists/` — submission checklist and author/reviewer information template.
+- `04_Highlights/Highlights_CBC.docx` — five highlights, each ≤85 characters including spaces.
+- `05_Declarations/Declarations_CBC.docx` — CRediT, competing interest, funding placeholder, Scheme C data statement, AI-use disclosure, acknowledgements, and contact details.
+- `06_Figures/` — Figures 1–5 as separate PDF and PNG files with standard logical names, plus standalone captions.
+- `Graphical_Abstract/` — separate PDF and PNG Graphical Abstract.
+- `07_Supplementary/` — Supplementary Figure S1, Table C.1, robustness metrics, source-data CSVs, and a file inventory.
+- `08_Checklists/` — submission checklist, author/reviewer template, placeholder list, and data-availability statement draft.
 
 ## Required before submission
 
-Fill `[to be completed]` placeholders for e-mail addresses, ORCID, funding, and any journal-specific declarations. Verify the current CBC Guide for Authors before uploading. Choose the **Subscription / non-OA** route to avoid an APC.
+Complete the items in `08_Checklists/Placeholders_to_Complete.md`. In particular, confirm e-mail addresses, ORCID, funding, competing-interest wording, the Scheme C reason for derived artifacts, and suggested reviewers. Choose the **Subscription / non-OA** route to avoid an APC.
 """
     (pkg / "README.md").write_text(readme, encoding="utf-8")
+
+    manifest = """# Submission File Manifest
+
+| File or folder | Purpose |
+|---|---|
+| `01_Manuscript/Manuscript_CBC.docx` | Editable English manuscript |
+| `02_Title_Page/Title_Page_CBC.docx` | Title page and author details |
+| `03_Cover_Letter/Cover_Letter_CBC.docx` | Cover letter |
+| `04_Highlights/Highlights_CBC.docx` | Five journal highlights |
+| `05_Declarations/Declarations_CBC.docx` | Declarations and author information |
+| `06_Figures/Figure_1.pdf`–`Figure_5.pdf` | Preferred vector figure files |
+| `06_Figures/Figure_1.png`–`Figure_5.png` | Raster figure alternatives (300 dpi) |
+| `06_Figures/Figure_Captions_CBC.docx` | Standalone figure captions |
+| `Graphical_Abstract/Graphical_Abstract_CBC.pdf` | Preferred Graphical Abstract |
+| `Graphical_Abstract/Graphical_Abstract_CBC.png` | Raster Graphical Abstract alternative |
+| `07_Supplementary/Supplementary_Materials_CBC.docx` | Combined supplementary document |
+| `07_Supplementary/Figure_S1.pdf` | Supplementary Figure S1 |
+| `07_Supplementary/Source_Data/` | Numeric source data for Figures 2–5 and Figure S1 |
+| `07_Supplementary/robustness_metrics.csv` | Complete robustness metrics |
+| `08_Checklists/Submission_Checklist.md` | Pre-submission checklist |
+| `08_Checklists/Author_and_Reviewer_Info.md` | Author and reviewer template |
+| `08_Checklists/Placeholders_to_Complete.md` | Items requiring author confirmation |
+| `08_Checklists/Data_Availability_Statement_CBC.md` | Scheme C data-statement draft |
+"""
+    (pkg / "Submission_File_Manifest.md").write_text(manifest, encoding="utf-8")
     print("created CBC submission package:", pkg)
 
 

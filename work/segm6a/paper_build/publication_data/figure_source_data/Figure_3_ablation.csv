@@ -1,0 +1,13 @@
+variant,label,view_seed,delta_pr_auc_seed,delta_pr_auc_mean,ci95_low,ci95_high
+without_segmentation,w/o segmentation,42,-0.006901528170259463,,,
+without_segmentation,w/o segmentation,123,-0.00506943727775655,,,
+without_segmentation,w/o segmentation,2024,-0.007245525285400123,,,
+without_segmentation,w/o segmentation,bootstrap,,-0.006470377115235131,-0.013021066413358772,0.0003692929125121305
+without_transformer,w/o Transformer,42,-0.008420888841060736,,,
+without_transformer,w/o Transformer,123,-0.0065606348934836856,,,
+without_transformer,w/o Transformer,2024,-0.008617322016668871,,,
+without_transformer,w/o Transformer,bootstrap,,-0.008740573749478273,-0.015752182533578973,-0.0016023509609170835
+without_consistency,w/o consistency,42,-0.00018966335975412196,,,
+without_consistency,w/o consistency,123,0.0002660500720282899,,,
+without_consistency,w/o consistency,2024,-0.0001791261141231848,,,
+without_consistency,w/o consistency,bootstrap,,-0.00014995202159803628,-0.0013237100194826794,0.000994013147971759
