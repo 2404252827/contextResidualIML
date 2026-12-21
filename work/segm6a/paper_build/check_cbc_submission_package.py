@@ -128,6 +128,17 @@ def main():
         dtext = "\n".join(p.text for p in Document(decl_path).paragraphs)
         for s in ["CRediT", "competing interest", "Funding", "Data availability", "Scheme C", "Acknowledgements", "AI-assisted"]:
             check(s.lower() in dtext.lower(), f"declarations missing: {s}")
+        check("This research received no specific grant from any funding agency" in dtext, "declarations funding statement missing")
+        check("no known competing financial interests" in dtext, "declarations competing-interest statement missing")
+        check("[To be completed by the authors.]" not in dtext, "declarations funding placeholder remains")
+        check("[Authors to confirm before submission.]" not in dtext, "declarations competing-interest placeholder remains")
+
+    cover_path = pkg / "Required_Upload" / "Cover_Letter_CBC.docx"
+    if cover_path.exists():
+        cover_text = "\n".join(p.text for p in Document(cover_path).paragraphs)
+        check("not under consideration by another journal." in cover_text, "cover letter duplicate-submission statement missing")
+        check("The authors declare no competing interests." in cover_text, "cover letter competing-interest statement missing")
+        check("not under consideration by another journal [authors to confirm]" not in cover_text, "cover letter duplicate-submission placeholder remains")
 
     for i in range(1, 6):
         pdf = pkg / "Required_Upload" / f"Figure_{i}.pdf"
@@ -176,10 +187,21 @@ def main():
         check("TableGrid" not in xml, f"Table Grid remains in {docx_path.name}")
         check("<w:shd" not in xml, f"shading remains in {docx_path.name}")
 
+    checklist_path = pkg / "Internal_Checklists" / "Submission_Checklist.md"
+    checklist_text = checklist_path.read_text(encoding="utf-8") if checklist_path.exists() else ""
+    for s in [
+        "[x] Funding statement confirmed",
+        "[x] Competing-interest statement confirmed",
+        "[x] Manuscript status confirmed: not published and not under consideration elsewhere.",
+    ]:
+        check(s in checklist_text, f"submission checklist missing confirmation: {s}")
+
     placeholders_path = pkg / "Internal_Checklists" / "Placeholders_to_Complete.md"
     placeholders = placeholders_path.read_text(encoding="utf-8") if placeholders_path.exists() else ""
-    for item in ["e-mail", "ORCID", "Funding", "Scheme C", "reviewers"]:
+    for item in ["e-mail", "ORCID", "all authors", "Scheme C", "reviewers"]:
         check(item.lower() in placeholders.lower(), f"placeholder checklist missing: {item}")
+    check("Funding statement." not in placeholders, "resolved funding item remains in placeholder list")
+    check("competing-interest statement" not in placeholders.lower(), "resolved competing-interest item remains in placeholder list")
 
     data_path = pkg / "Internal_Checklists" / "Data_Availability_Statement_CBC.md"
     data_statement = data_path.read_text(encoding="utf-8") if data_path.exists() else ""

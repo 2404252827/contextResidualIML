@@ -148,8 +148,8 @@ def make_cover_letter(path: Path):
     para(doc, f"We are pleased to submit our manuscript entitled \"{TITLE}\" for consideration as a research article in Computational Biology and Chemistry.", space_after=8)
     para(doc, "Nanopore direct RNA sequencing enables transcriptome-wide m6A detection, but existing supervised methods usually encode each read independently and pool read-level scores without explicitly modeling interactions among reads from the same site. We present ContextResidualMIL, a context-aware residual extension of m6Anet that retains an m6Anet-compatible read branch and noisy-OR anchor while adding 9-dimensional position-contrast features, motif-aware three-position soft segmentation, a permutation-equivariant read-context Transformer, gated attention pooling, multi-statistic read summaries, and residual calibration. Consistency is used only as an auxiliary training regularizer.", space_after=8)
     para(doc, "The study provides a rigorous five-seed evaluation on HCT116, including parameter-matched wide MLP baselines, paired bootstrap analysis, single-factor ablation, coverage-stratified performance, calibration analysis, mechanism controls, and inference-time robustness. ContextResidualMIL achieved ensemble ROC/PR AUC of 0.9390 ± 0.0010 / 0.5369 ± 0.0022, compared with 0.9198 ± 0.0007 / 0.4833 ± 0.0040 for m6Anet and 0.8627 ± 0.0018 / 0.3437 ± 0.0036 for the parameter-matched wide MLP. We also report a systematic HepG2 generalization analysis that distinguishes unreliable zero-shot transfer from learnable in-domain adaptation, with an explicit bundled-domain-shift boundary. Inference-time robustness analysis is provided in Appendix C and Supplementary Figure S1.", space_after=8)
-    para(doc, "This work fits the scope of Computational Biology and Chemistry because it develops and critically evaluates a computational method for nanopore RNA modification detection, with transparent reporting of component contributions, calibration, external generalization, and limitations. The manuscript has not been published elsewhere and is not under consideration by another journal [authors to confirm]. All authors have read and approved the submitted version and agree to its submission [authors to confirm].", space_after=8)
-    para(doc, "Suggested reviewers can be provided in the submission system. Code, figure-generation scripts, source data underlying the figures, and summary result files are publicly available at https://github.com/2404252827/contextResidualIML. Competing-interest information is provided in the manuscript declarations [authors to confirm].", space_after=12)
+    para(doc, "This work fits the scope of Computational Biology and Chemistry because it develops and critically evaluates a computational method for nanopore RNA modification detection, with transparent reporting of component contributions, calibration, external generalization, and limitations. The manuscript has not been published elsewhere and is not under consideration by another journal. All authors have read and approved the submitted version and agree to its submission [authors to confirm].", space_after=8)
+    para(doc, "Suggested reviewers can be provided in the submission system. Code, figure-generation scripts, source data underlying the figures, and summary result files are publicly available at https://github.com/2404252827/contextResidualIML. The authors declare no competing interests.", space_after=12)
     para(doc, "Sincerely,", space_after=4)
     para(doc, "Derong Xu\nOn behalf of all authors\nNanchang University\n999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China\nE-mail: [to be completed]")
     doc.save(str(path))
@@ -176,9 +176,9 @@ def make_declarations(path: Path):
     heading(doc, "CRediT authorship contribution statement")
     para(doc, "Xiang Li: Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing – original draft, Visualization. Derong Xu: Conceptualization, Supervision, Project administration, Writing – review & editing.")
     heading(doc, "Declaration of competing interest")
-    para(doc, "The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper. [Authors to confirm before submission.]")
+    para(doc, "The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.")
     heading(doc, "Funding")
-    para(doc, "[To be completed by the authors.]")
+    para(doc, "This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.")
     heading(doc, "Data availability")
     para(doc, "All primary datasets analyzed in this study are publicly available from the m6Anet project and SG-NEx (HCT116 and HepG2 processed data), m6A-Atlas, and NCBI GEO accession GSE121942 (external labels). Code, figure-generation scripts, source data underlying Figures 2–5 and Supplementary Figure S1, and summary result files are publicly available at https://github.com/2404252827/contextResidualIML. Derived caches, model checkpoints, and full intermediate experiment outputs were not deposited in a third-party repository because [authors to complete: state the reason required by the journal's Scheme C]; they are available from the corresponding author upon reasonable request.")
     heading(doc, "Use of AI-assisted technologies")
@@ -266,10 +266,10 @@ def write_checklists(pkg: Path):
 - [ ] Confirm the corresponding author e-mail and ORCID for Derong Xu.
 - [x] First-author e-mail and ORCID recorded: ncu_lixiang@163.com; 0009-0007-5283-0857.
 - [ ] Confirm the exact department, postal address, and postcode for Nanchang University.
-- [ ] Confirm the funding statement (currently a placeholder).
-- [ ] Confirm the competing-interest statement.
+- [x] Funding statement confirmed: no specific grant or other financial support.
+- [x] Competing-interest statement confirmed: no competing interests.
 - [ ] Confirm all authors have read and approved the final manuscript.
-- [ ] Confirm the manuscript is not published and not under consideration elsewhere.
+- [x] Manuscript status confirmed: not published and not under consideration elsewhere.
 - [ ] Confirm the final AI-use disclosure wording against the current Elsevier policy.
 - [ ] Complete the journal-required Scheme C reason for not depositing derived caches, checkpoints, and full intermediate outputs.
 - [ ] Confirm that no third-party material requiring permission appears in the Graphical Abstract or figures.
@@ -360,12 +360,10 @@ Notes:
 
 1. Derong Xu e-mail address and ORCID.
 2. Exact department name at Nanchang University, if the journal requires departmental affiliation.
-3. Funding statement.
-4. Confirmation of the competing-interest statement.
-5. Confirmation that all authors approved the final version and that the manuscript is not under consideration elsewhere.
-6. Journal-required Scheme C reason for not depositing derived caches, model checkpoints, and full intermediate outputs.
-7. 5–8 suggested independent reviewers.
-8. Confirmation of the AI-use disclosure wording against the current Elsevier policy.
+3. Confirmation that all authors approved the final version.
+4. Journal-required Scheme C reason for not depositing derived caches, model checkpoints, and full intermediate outputs.
+5. 5–8 suggested independent reviewers.
+6. Confirmation of the AI-use disclosure wording against the current Elsevier policy.
 
 All other CBC formatting items in this package are prepared. Do not upload until the items above are resolved.
 """
@@ -487,7 +485,7 @@ Do not upload both PDF and PNG versions of the same figure. Do not upload the in
 
 ## Required before submission
 
-Complete the items in `Internal_Checklists/Placeholders_to_Complete.md`. In particular, confirm the corresponding-author e-mail and ORCID, department/address details, funding, competing-interest wording, the Scheme C reason for derived artifacts, and suggested reviewers. Choose the **Subscription / non-OA** route to avoid an APC.
+Complete the items in `Internal_Checklists/Placeholders_to_Complete.md`. In particular, confirm the corresponding-author e-mail and ORCID, department/address details, all-author approval, the Scheme C reason for derived artifacts, the AI-use disclosure, and suggested reviewers. Choose the **Subscription / non-OA** route to avoid an APC.
 """
     (pkg / "README.md").write_text(readme, encoding="utf-8")
 

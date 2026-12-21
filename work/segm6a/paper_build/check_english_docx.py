@@ -68,6 +68,10 @@ def main():
     ]
     for h in required_headings:
         check(h in all_text, f"missing heading: {h}")
+    check("This research received no specific grant from any funding agency" in all_text, "funding statement missing")
+    check("no known competing financial interests" in all_text, "competing-interest statement missing")
+    check("[To be completed by the authors.]" not in all_text, "funding placeholder remains")
+    check("[Authors to confirm before submission.]" not in all_text, "competing-interest placeholder remains")
     for s in [
         "Xiang Li", "Derong Xu", "Nanchang University", "999 Xuefu Avenue",
         "Jiangxi 330031, China", "ncu_lixiang@163.com", "0009-0007-5283-0857",

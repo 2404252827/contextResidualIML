@@ -524,5 +524,6 @@ def build_document(blocks: list[tuple], out_path: Path, entries: dict[str, dict]
             add_references(doc, all_order, entries, lang, citation_style=citation_style)
         else:
             raise ValueError(f"unknown block {kind}")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(out_path))
     return cite_map, all_order
