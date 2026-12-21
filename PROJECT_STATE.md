@@ -247,7 +247,7 @@ HepG2 当前支持的正式 claim：
 
 ## 下一步
 
-1. 投稿前补齐第一作者与通讯作者邮箱、ORCID、院系/地址确认、基金和利益冲突声明、Scheme C 未存缴衍生缓存的原因、推荐审稿人，并在 Editorial Manager 选择 Subscription（非 OA）模式提交；投稿后根据审稿意见同步更新中英文稿与投稿包
+1. 投稿前补齐通讯作者邮箱与 ORCID、院系/地址确认、基金和利益冲突声明、Scheme C 未存缴衍生缓存的原因、推荐审稿人，并在 Editorial Manager 选择 Subscription（非 OA）模式提交；投稿后根据审稿意见同步更新中英文稿与投稿包
 2. HEK293T 方向暂缓：不下载 38GB raw archive；只有用户重启该方向时才先安装和验证上游工具链
 3. 若继续提升论文层次，寻找真正独立的第二数据集或跨 chemistry processed 数据；下载前确认文件大小和格式
 4. 若需要更严格的 normalization 泄漏控制，增加 train-only normalization sensitivity 实验；当前主实验继续使用 m6Anet 官方共享 factors

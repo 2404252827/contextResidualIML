@@ -86,7 +86,7 @@ def main():
     if title_path.exists():
         title_doc = Document(title_path)
         title_text = "\n".join(p.text for p in title_doc.paragraphs)
-        for s in ["ContextResidualMIL", "Xiang Li", "Derong Xu", "999 Xuefu Avenue", "330031", "Corresponding author", "E-mail: [to be completed]"]:
+        for s in ["ContextResidualMIL", "Xiang Li", "Derong Xu", "ncu_lixiang@163.com", "0009-0007-5283-0857", "999 Xuefu Avenue", "330031", "Corresponding author", "E-mail: [to be completed]"]:
             check(s in title_text, f"title page missing: {s}")
         author_par = next((p for p in title_doc.paragraphs if "Xiang Li" in p.text and "Derong Xu" in p.text), None)
         check(author_par is not None, "title page author line missing")

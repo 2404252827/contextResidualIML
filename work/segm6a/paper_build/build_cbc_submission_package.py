@@ -24,6 +24,8 @@ TITLE = "ContextResidualMIL: a context-aware residual extension of m6Anet for na
 AUTHORS_PLAIN = "Xiang Li, Derong Xu"
 AUTHORS_MARKED = "Xiang Li^{a}, Derong Xu^{a,*}"
 AFFILIATION = "Nanchang University, 999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China"
+FIRST_AUTHOR_EMAIL = "ncu_lixiang@163.com"
+FIRST_AUTHOR_ORCID = "0009-0007-5283-0857"
 CORRESPONDING_EMAIL = "[to be completed]"
 
 HIGHLIGHTS = [
@@ -96,6 +98,7 @@ def make_title_page(path: Path):
     para(doc, TITLE, size=15, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=12)
     centered_marked(doc, AUTHORS_MARKED, size=12, space_after=4)
     centered_marked(doc, f"^{{a}} {AFFILIATION}", size=11, space_after=8)
+    centered_marked(doc, f"Xiang Li. E-mail: {FIRST_AUTHOR_EMAIL}; ORCID: {FIRST_AUTHOR_ORCID}.", size=10, space_after=4)
     centered_marked(doc, "*Corresponding author: Derong Xu. E-mail: [to be completed].", size=10, space_after=16)
 
     heading(doc, "Article type")
@@ -104,7 +107,7 @@ def make_title_page(path: Path):
     para(doc, "ContextResidualMIL for nanopore m6A detection")
     heading(doc, "Authors and affiliations")
     para(doc, "a. " + AFFILIATION)
-    para(doc, "Xiang Li (first author)\nNanchang University\nE-mail: [to be completed]\nORCID: [to be completed]")
+    para(doc, f"Xiang Li (first author)\nNanchang University\nE-mail: {FIRST_AUTHOR_EMAIL}\nORCID: {FIRST_AUTHOR_ORCID}")
     para(doc, "Derong Xu (corresponding author)\nNanchang University\nE-mail: [to be completed]\nORCID: [to be completed]")
     para(doc, "*Corresponding author. Responsibility includes communication during peer review, publication, and post-publication inquiries.")
     heading(doc, "Keywords")
@@ -160,7 +163,7 @@ def make_declarations(path: Path):
     heading(doc, "Acknowledgements")
     para(doc, "We thank the developers of m6Anet, SG-NEx, and m6A-Atlas for making data, code, and resources publicly available.")
     heading(doc, "Author contact details")
-    para(doc, "Xiang Li (first author), Nanchang University, 999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China. E-mail: [to be completed]. ORCID: [to be completed].")
+    para(doc, f"Xiang Li (first author), Nanchang University, 999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China. E-mail: {FIRST_AUTHOR_EMAIL}. ORCID: {FIRST_AUTHOR_ORCID}.")
     para(doc, "Derong Xu (corresponding author), Nanchang University, 999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China. E-mail: [to be completed]. ORCID: [to be completed].")
     doc.save(str(path))
 
@@ -236,7 +239,7 @@ def write_checklists(pkg: Path):
 
 ## Must be completed before submission
 - [ ] Confirm the corresponding author e-mail and ORCID for Derong Xu.
-- [ ] Confirm the first-author e-mail and ORCID for Xiang Li.
+- [x] First-author e-mail and ORCID recorded: ncu_lixiang@163.com; 0009-0007-5283-0857.
 - [ ] Confirm the exact department, postal address, and postcode for Nanchang University.
 - [ ] Confirm the funding statement (currently a placeholder).
 - [ ] Confirm the competing-interest statement.
@@ -293,7 +296,7 @@ def write_checklists(pkg: Path):
 
 | Order | Name | Role | Affiliation | E-mail | ORCID |
 |---:|---|---|---|---|---|
-| 1 | Xiang Li | First author | {AFFILIATION} | [to be completed] | [to be completed] |
+| 1 | Xiang Li | First author | {AFFILIATION} | {FIRST_AUTHOR_EMAIL} | {FIRST_AUTHOR_ORCID} |
 | 2 | Derong Xu | Corresponding author | {AFFILIATION} | [to be completed] | [to be completed] |
 
 ## Suggested reviewers (to be completed by the authors)
@@ -321,15 +324,14 @@ Notes:
 
     placeholders = """# Items that cannot be completed without author confirmation
 
-1. Xiang Li e-mail address and ORCID.
-2. Derong Xu e-mail address and ORCID.
-3. Exact department name at Nanchang University, if the journal requires departmental affiliation.
-4. Funding statement.
-5. Confirmation of the competing-interest statement.
-6. Confirmation that all authors approved the final version and that the manuscript is not under consideration elsewhere.
-7. Journal-required Scheme C reason for not depositing derived caches, model checkpoints, and full intermediate outputs.
-8. 5–8 suggested independent reviewers.
-9. Confirmation of the AI-use disclosure wording against the current Elsevier policy.
+1. Derong Xu e-mail address and ORCID.
+2. Exact department name at Nanchang University, if the journal requires departmental affiliation.
+3. Funding statement.
+4. Confirmation of the competing-interest statement.
+5. Confirmation that all authors approved the final version and that the manuscript is not under consideration elsewhere.
+6. Journal-required Scheme C reason for not depositing derived caches, model checkpoints, and full intermediate outputs.
+7. 5–8 suggested independent reviewers.
+8. Confirmation of the AI-use disclosure wording against the current Elsevier policy.
 
 All other CBC formatting items in this package are prepared. Do not upload until the items above are resolved.
 """

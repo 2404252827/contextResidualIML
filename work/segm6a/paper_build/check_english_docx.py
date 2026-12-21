@@ -70,8 +70,8 @@ def main():
         check(h in all_text, f"missing heading: {h}")
     for s in [
         "Xiang Li", "Derong Xu", "Nanchang University", "999 Xuefu Avenue",
-        "Jiangxi 330031, China", "https://github.com/2404252827/contextResidualIML",
-        "journal's Scheme C",
+        "Jiangxi 330031, China", "ncu_lixiang@163.com", "0009-0007-5283-0857",
+        "https://github.com/2404252827/contextResidualIML", "journal's Scheme C",
     ]:
         check(s in all_text, f"missing author/data statement: {s}")
 
@@ -224,7 +224,7 @@ def main():
     for text in texts:
         for m in re.finditer(r"\S*[\^_]\S*", text):
             tok = m.group(0).strip(".,;:()[]")
-            if "paper_statistics.json" in tok or "n_reads" in tok or "avg_loss" in tok:
+            if "paper_statistics.json" in tok or "n_reads" in tok or "avg_loss" in tok or "@" in tok:
                 continue
             bad.append(tok)
     check(not bad, f"raw math tokens remain: {bad[:10]}")

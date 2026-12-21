@@ -224,7 +224,7 @@ def main() -> None:
     for text in texts:
         for m in re.finditer(r"\S*[\^_]\S*", text):
             tok = m.group(0).strip("，。；：、（）()[]【】")
-            if any(a in tok for a in allowed_code):
+            if any(a in tok for a in allowed_code) or "@" in tok:
                 continue
             bad_math_tokens.append(tok)
     check(not bad_math_tokens, f"raw math tokens remain: {bad_math_tokens[:12]}")
