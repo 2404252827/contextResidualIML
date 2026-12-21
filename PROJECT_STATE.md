@@ -242,12 +242,12 @@ HepG2 当前支持的正式 claim：
 - 推理期鲁棒性补充实验已完成（read subsampling、Gaussian feature noise、flank dropout）；clean 条件与主表完全一致
 - 当前没有仍在运行的训练进程
 - HEK293T 实验暂缓：预检缓存已删除，未下载 38GB raw archive
-- 中文同步稿 `ContextResidualMIL_Manuscript_CN.docx` 已按最终结果全面修订（2026-12-20），含 Figure 1–5、Supplementary Figure S1 和 36 篇引文逐条核查；英文 CBC 投稿稿 `ContextResidualMIL_Manuscript_CBC.docx` 与 `投稿_CBC` 材料包已按 `格式.txt` 完成格式对齐，包括 ≤250 词摘要、7 个关键词、5 条 highlights、author–year 正文引用与字母顺序参考文献、可编辑编号公式和表格、标准图件命名、Graphical Abstract、Scheme C 数据声明与投稿检查清单，自动格式检查通过，尚未投稿或发表；原英文初稿保留未改。图片已于 2026-12-20 按最终模型、最终消融、final_analysis、HepG2 5-seed 和鲁棒性结果重新生成/新增，图注同步至 `C:\Users\86157\Desktop\NCU作业\论文\图片\图注.md`
+- 中文稿已移除；英文 CBC 投稿稿 `ContextResidualMIL_Manuscript_CBC.docx` 与 `投稿_CBC` 材料包已按 `格式.txt` 完成格式对齐，包括 ≤250 词摘要、7 个关键词、5 条 highlights、author–year 正文引用与字母顺序参考文献、可编辑编号公式和表格、标准图件命名、Graphical Abstract、Scheme C 数据声明与投稿检查清单，自动格式检查通过，尚未投稿或发表。图片已于 2026-12-20 按最终模型、最终消融、final_analysis、HepG2 5-seed 和鲁棒性结果重新生成/新增，图注同步至 `C:\Users\86157\Desktop\NCU作业\论文\图片\图注.md`
 - 仍未使用原始 FAST5 长电流窗口
 
 ## 下一步
 
-1. 投稿前补齐通讯作者邮箱与 ORCID、院系/地址确认、基金和利益冲突声明、Scheme C 未存缴衍生缓存的原因、推荐审稿人，并在 Editorial Manager 选择 Subscription（非 OA）模式提交；投稿后根据审稿意见同步更新中英文稿与投稿包
+1. 投稿前补齐通讯作者邮箱与 ORCID、院系/地址确认、基金和利益冲突声明、Scheme C 未存缴衍生缓存的原因、推荐审稿人，并在 Editorial Manager 选择 Subscription（非 OA）模式提交；投稿后根据审稿意见同步更新英文稿与投稿包
 2. HEK293T 方向暂缓：不下载 38GB raw archive；只有用户重启该方向时才先安装和验证上游工具链
 3. 若继续提升论文层次，寻找真正独立的第二数据集或跨 chemistry processed 数据；下载前确认文件大小和格式
 4. 若需要更严格的 normalization 泄漏控制，增加 train-only normalization sensitivity 实验；当前主实验继续使用 m6Anet 官方共享 factors

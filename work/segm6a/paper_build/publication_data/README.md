@@ -20,7 +20,7 @@ Numeric source data for Figures 2–5 and Supplementary Figure S1:
 
 Frozen summary artifacts used by the manuscript builders and numerical checks:
 
-- `paper_statistics.json` — main five-seed results, ablation summaries, coverage/calibration statistics, and source values used by `check_english_docx.py` and `check_chinese_docx.py`.
+- `paper_statistics.json` — main five-seed results, ablation summaries, coverage/calibration statistics, and source values used by `check_english_docx.py`.
 - `ablation_summary.json` — paired bootstrap comparisons for the single-factor ablation.
 - `hepg2_generalization_analysis.json` — zero-shot and in-domain HepG2 pilot summaries.
 - `hepg2_external_validation.json` — matched HepG2 external-validation summary.

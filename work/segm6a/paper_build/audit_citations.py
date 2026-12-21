@@ -311,7 +311,7 @@ def main() -> None:
     for row in rows:
         counts[row["status"]] = counts.get(row["status"], 0) + 1
     lines = [
-        "# 中文稿引文核查报告",
+        "# 论文引文核查报告",
         "",
         f"核查时间：{now()}",
         "",

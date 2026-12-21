@@ -2,7 +2,7 @@
 
 ContextResidualMIL 是 m6Anet 的上下文感知残差扩展，用于纳米孔 direct RNA 测序的 m6A 检测。本仓库包含最终模型代码、训练与评估脚本、主实验与消融、HepG2 系统泛化分析、推理期鲁棒性分析，以及论文构建和引文核查脚本。
 
-> 论文状态：中文稿已完成全面修订；面向 Computational Biology and Chemistry 的英文投稿稿与投稿材料包已准备，尚未投稿或发表。
+> 论文状态：面向 Computational Biology and Chemistry 的英文投稿稿与投稿材料包已准备，尚未投稿或发表；中文稿已移除，后续以英文稿为唯一版本。
 
 ## 主要结果
 
@@ -33,7 +33,7 @@ HCT116 留出测试集（17,559 个位点；734 个阳性）：
 │   ├── datasets/                  数据缓存与 DataLoader
 │   ├── analysis/                  数据审计、机制控制、HepG2 与鲁棒性分析
 │   ├── figures/                   Figure 1–5 与 Supplementary Figure S1 绘图脚本
-│   ├── paper_build/               中英文 Word 构建、CBC 投稿包、引文核查、自动格式检查与公开论文数据
+│   ├── paper_build/               英文 Word 构建、CBC 投稿包、引文核查、自动格式检查与公开论文数据
 │   └── experiments/               本地实验输出（Git 忽略）
 ├── PROJECT_STATE.md               项目状态、最终结果与限制
 ├── 项目文件说明.md                 项目文件与结果路径说明
@@ -50,11 +50,9 @@ HCT116 留出测试集（17,559 个位点；734 个阳性）：
 1. 按 `SETUP_M6ANET_WINDOWS.md` 配置 Windows 与 `torch_env` 环境，并安装 m6Anet 1.1.1。
 2. 按 `work/segm6a/README.md` 准备 HCT116 和 HepG2 cache。
 3. 使用 `work/segm6a/configs/context_residual_final.yaml` 训练和评估最终模型；其余 baseline、消融、HepG2 与鲁棒性脚本见 `work/segm6a/README.md`。
-4. 中文稿可用以下命令重新生成并校验：
+4. 英文 CBC 投稿稿和投稿包可用以下命令重新生成并校验：
 
 ```powershell
-& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_chinese_docx.py --output-name 'ContextResidualMIL_Manuscript_CN.docx'
-& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_chinese_docx.py --docx 'C:\Users\86157\Desktop\NCU作业\论文\文章\ContextResidualMIL_Manuscript_CN.docx'
 & 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_english_docx.py --output-name 'ContextResidualMIL_Manuscript_CBC.docx'
 & 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_english_docx.py --docx 'C:\Users\86157\Desktop\NCU作业\论文\文章\ContextResidualMIL_Manuscript_CBC.docx'
 & 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_cbc_submission_package.py
