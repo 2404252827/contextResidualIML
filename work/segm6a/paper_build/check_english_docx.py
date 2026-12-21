@@ -75,9 +75,13 @@ def main():
     for s in [
         "Xiang Li", "Derong Xu", "Nanchang University", "999 Xuefu Avenue",
         "Jiangxi 330031, China", "ncu_lixiang@163.com", "0009-0007-5283-0857",
-        "https://github.com/2404252827/contextResidualIML", "journal's Scheme C",
+        "https://github.com/2404252827/contextResidualIML",
+        "intermediate derived artifacts that can be regenerated from the public raw datasets and analysis code",
     ]:
         check(s in all_text, f"missing author/data statement: {s}")
+    check("generative AI-assisted tools for code documentation, language editing, manuscript drafting and formatting, and figure preparation" in all_text, "AI-use disclosure statement missing")
+    check("[authors to complete" not in all_text, "Scheme C placeholder remains")
+    check("[Authors to confirm" not in all_text, "AI disclosure placeholder remains")
 
     ordered_paragraphs = [p.text.strip() for p in doc.paragraphs]
     abstract_idx = ordered_paragraphs.index("Abstract")

@@ -126,8 +126,11 @@ def main():
     decl_path = pkg / "Optional_Upload" / "Declarations_CBC.docx"
     if decl_path.exists():
         dtext = "\n".join(p.text for p in Document(decl_path).paragraphs)
-        for s in ["CRediT", "competing interest", "Funding", "Data availability", "Scheme C", "Acknowledgements", "AI-assisted"]:
+        for s in ["CRediT", "competing interest", "Funding", "Data availability", "intermediate derived artifacts", "Acknowledgements", "AI-assisted"]:
             check(s.lower() in dtext.lower(), f"declarations missing: {s}")
+        check("generative AI-assisted tools for code documentation, language editing, manuscript drafting and formatting, and figure preparation" in dtext, "declarations AI-use statement missing")
+        check("[authors to complete" not in dtext, "declarations Scheme C placeholder remains")
+        check("[Authors to confirm" not in dtext, "declarations AI-use placeholder remains")
         check("This research received no specific grant from any funding agency" in dtext, "declarations funding statement missing")
         check("no known competing financial interests" in dtext, "declarations competing-interest statement missing")
         check("[To be completed by the authors.]" not in dtext, "declarations funding placeholder remains")
@@ -139,6 +142,8 @@ def main():
         check("not under consideration by another journal." in cover_text, "cover letter duplicate-submission statement missing")
         check("The authors declare no competing interests." in cover_text, "cover letter competing-interest statement missing")
         check("not under consideration by another journal [authors to confirm]" not in cover_text, "cover letter duplicate-submission placeholder remains")
+        check("All authors have read and approved the submitted version and agree to its submission." in cover_text, "cover letter all-author approval statement missing")
+        check("[authors to confirm]" not in cover_text, "cover letter author-confirmation placeholder remains")
 
     for i in range(1, 6):
         pdf = pkg / "Required_Upload" / f"Figure_{i}.pdf"
@@ -190,23 +195,30 @@ def main():
     checklist_path = pkg / "Internal_Checklists" / "Submission_Checklist.md"
     checklist_text = checklist_path.read_text(encoding="utf-8") if checklist_path.exists() else ""
     for s in [
+        "[x] Affiliation and mailing address confirmed: Nanchang University, 999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China.",
         "[x] Funding statement confirmed",
         "[x] Competing-interest statement confirmed",
+        "[x] All authors confirmed agreement with the final manuscript and its submission.",
+        "[x] AI-use disclosure wording confirmed and included in the manuscript and declarations.",
+        "[x] Scheme C reason recorded",
         "[x] Manuscript status confirmed: not published and not under consideration elsewhere.",
     ]:
         check(s in checklist_text, f"submission checklist missing confirmation: {s}")
 
     placeholders_path = pkg / "Internal_Checklists" / "Placeholders_to_Complete.md"
     placeholders = placeholders_path.read_text(encoding="utf-8") if placeholders_path.exists() else ""
-    for item in ["e-mail", "ORCID", "all authors", "Scheme C", "reviewers"]:
+    for item in ["e-mail", "ORCID", "reviewers", "submission date"]:
         check(item.lower() in placeholders.lower(), f"placeholder checklist missing: {item}")
-    check("Funding statement." not in placeholders, "resolved funding item remains in placeholder list")
-    check("competing-interest statement" not in placeholders.lower(), "resolved competing-interest item remains in placeholder list")
+    for resolved in ["funding", "competing", "all authors", "scheme c", "department", "ai-use"]:
+        check(resolved not in placeholders.lower(), f"resolved item remains in placeholder list: {resolved}")
 
     data_path = pkg / "Internal_Checklists" / "Data_Availability_Statement_CBC.md"
     data_statement = data_path.read_text(encoding="utf-8") if data_path.exists() else ""
     check("Scheme C" in data_statement and "https://github.com/2404252827/contextResidualIML" in data_statement,
           "Scheme C data statement incomplete")
+    check("intermediate derived artifacts that can be regenerated" in data_statement,
+          "Scheme C reason missing from data statement")
+    check("must be completed" not in data_statement, "Scheme C data statement still contains placeholder language")
 
     readme = (pkg / "README.md").read_text(encoding="utf-8") if (pkg / "README.md").exists() else ""
     for s in ["Required_Upload", "Optional_Upload", "Internal_Checklists", "Do not upload both PDF and PNG", "Subscription / non-OA"]:
