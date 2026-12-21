@@ -16,14 +16,14 @@ This directory contains the source-of-truth builders for the Chinese Word manusc
 
 ```powershell
 & 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\audit_citations.py
-& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_chinese_docx.py --output-name '论文初稿_中文_系统泛化更新.docx'
-& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_chinese_docx.py --docx 'C:\Users\86157\Desktop\NCU作业\论文\文章\论文初稿_中文_系统泛化更新.docx'
-& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_english_docx.py --output-name '论文初稿_英文_CBC.docx'
-& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_english_docx.py --docx 'C:\Users\86157\Desktop\NCU作业\论文\文章\论文初稿_英文_CBC.docx'
+& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_chinese_docx.py --output-name 'ContextResidualMIL_Manuscript_CN.docx'
+& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_chinese_docx.py --docx 'C:\Users\86157\Desktop\NCU作业\论文\文章\ContextResidualMIL_Manuscript_CN.docx'
+& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_english_docx.py --output-name 'ContextResidualMIL_Manuscript_CBC.docx'
+& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_english_docx.py --docx 'C:\Users\86157\Desktop\NCU作业\论文\文章\ContextResidualMIL_Manuscript_CBC.docx'
 & 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_cbc_submission_package.py
 & 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_cbc_submission_package.py
 ```
 
 Dependencies: the `torch_env` environment must have `latex2mathml` and `lxml`; Word OMML conversion requires `C:\Program Files\Microsoft Office\root\Office16\MML2OMML.XSL`.
 
-The target journal is Computational Biology and Chemistry. The original `论文初稿_英文.docx` is kept unchanged; the new submission manuscript is `论文初稿_英文_CBC.docx`.
+The target journal is Computational Biology and Chemistry. The original `论文初稿_英文.docx` is kept unchanged; the new submission manuscript is `ContextResidualMIL_Manuscript_CBC.docx`.

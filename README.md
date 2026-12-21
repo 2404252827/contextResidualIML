@@ -53,10 +53,10 @@ HCT116 留出测试集（17,559 个位点；734 个阳性）：
 4. 中文稿可用以下命令重新生成并校验：
 
 ```powershell
-& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_chinese_docx.py --output-name '论文初稿_中文_系统泛化更新.docx'
-& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_chinese_docx.py --docx 'C:\Users\86157\Desktop\NCU作业\论文\文章\论文初稿_中文_系统泛化更新.docx'
-& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_english_docx.py --output-name '论文初稿_英文_CBC.docx'
-& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_english_docx.py --docx 'C:\Users\86157\Desktop\NCU作业\论文\文章\论文初稿_英文_CBC.docx'
+& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_chinese_docx.py --output-name 'ContextResidualMIL_Manuscript_CN.docx'
+& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_chinese_docx.py --docx 'C:\Users\86157\Desktop\NCU作业\论文\文章\ContextResidualMIL_Manuscript_CN.docx'
+& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_english_docx.py --output-name 'ContextResidualMIL_Manuscript_CBC.docx'
+& 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_english_docx.py --docx 'C:\Users\86157\Desktop\NCU作业\论文\文章\ContextResidualMIL_Manuscript_CBC.docx'
 & 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\build_cbc_submission_package.py
 & 'C:\Users\86157\miniconda3\envs\torch_env\python.exe' -B -u work\segm6a\paper_build\check_cbc_submission_package.py
 ```

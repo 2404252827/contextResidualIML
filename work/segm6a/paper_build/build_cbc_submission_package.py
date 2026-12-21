@@ -377,7 +377,7 @@ def main():
         if target.exists():
             target.unlink()
 
-    manuscript = ARTICLE_DIR / "论文初稿_英文_CBC.docx"
+    manuscript = ARTICLE_DIR / "ContextResidualMIL_Manuscript_CBC.docx"
     if not manuscript.exists():
         raise FileNotFoundError(f"English manuscript not found: {manuscript}")
     shutil.copy2(manuscript, pkg / "01_Manuscript" / "Manuscript_CBC.docx")

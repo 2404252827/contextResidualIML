@@ -12,7 +12,7 @@ from docx import Document
 ROOT = Path(__file__).resolve().parents[1]
 EXP = ROOT / "experiments"
 ARTICLE_DIR = Path(r"C:\Users\86157\Desktop\NCU作业\论文\文章")
-DEFAULT_DOCX = ARTICLE_DIR / "论文初稿_中文_系统泛化更新.docx"
+DEFAULT_DOCX = ARTICLE_DIR / "ContextResidualMIL_Manuscript_CN.docx"
 
 
 def pm(d: dict) -> str:

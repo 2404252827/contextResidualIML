@@ -4,7 +4,7 @@ import re
 import sys
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--output-name", default="论文初稿_中文.docx")
+parser.add_argument("--output-name", default="ContextResidualMIL_Manuscript_CN.docx")
 args = parser.parse_args()
 
 sys.path.insert(0, str(Path(r"D:\Program_projects\m6Anet\work\segm6a\paper_build")))
