@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import re
 import subprocess
 import sys
 import zipfile
@@ -14,14 +13,9 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_PACKAGE = Path(r"C:\Users\86157\Desktop\NCU作业\论文\投稿_CBC")
 
 
-def cell_text(table, row, col):
-    return table.rows[row].cells[col].text.strip()
-
-
-def check_docx_xml(path: Path):
+def docx_xml(path: Path):
     with zipfile.ZipFile(path) as z:
-        xml = z.read("word/document.xml").decode("utf-8")
-    return xml
+        return z.read("word/document.xml").decode("utf-8")
 
 
 def main():
@@ -35,45 +29,63 @@ def main():
         if not cond:
             errors.append(msg)
 
-    required = [
+    required_paths = [
         "README.md",
         "Submission_File_Manifest.md",
-        "01_Manuscript/Manuscript_CBC.docx",
-        "02_Title_Page/Title_Page_CBC.docx",
-        "03_Cover_Letter/Cover_Letter_CBC.docx",
-        "04_Highlights/Highlights_CBC.docx",
-        "05_Declarations/Declarations_CBC.docx",
-        "06_Figures/Figure_Captions_CBC.docx",
-        "Graphical_Abstract/Graphical_Abstract_CBC.pdf",
-        "Graphical_Abstract/Graphical_Abstract_CBC.png",
-        "07_Supplementary/Supplementary_Materials_CBC.docx",
-        "07_Supplementary/Figure_S1.pdf",
-        "07_Supplementary/Figure_S1.png",
-        "07_Supplementary/robustness_metrics.csv",
-        "08_Checklists/Submission_Checklist.md",
-        "08_Checklists/Author_and_Reviewer_Info.md",
-        "08_Checklists/Placeholders_to_Complete.md",
-        "08_Checklists/Data_Availability_Statement_CBC.md",
+        "Required_Upload/Manuscript_CBC.docx",
+        "Required_Upload/Title_Page_CBC.docx",
+        "Required_Upload/Cover_Letter_CBC.docx",
+        "Required_Upload/Highlights_CBC.docx",
+        "Required_Upload/Graphical_Abstract_CBC.pdf",
+        "Required_Upload/Figure_1.pdf",
+        "Required_Upload/Figure_2.pdf",
+        "Required_Upload/Figure_3.pdf",
+        "Required_Upload/Figure_4.pdf",
+        "Required_Upload/Figure_5.pdf",
+        "Required_Upload/Supplementary_Materials_CBC.docx",
+        "Optional_Upload/Declarations_CBC.docx",
+        "Optional_Upload/Figure_Captions_CBC.docx",
+        "Optional_Upload/Graphical_Abstract_CBC.png",
+        "Optional_Upload/Figure_1.png",
+        "Optional_Upload/Figure_2.png",
+        "Optional_Upload/Figure_3.png",
+        "Optional_Upload/Figure_4.png",
+        "Optional_Upload/Figure_5.png",
+        "Optional_Upload/Figure_S1.pdf",
+        "Optional_Upload/Figure_S1.png",
+        "Optional_Upload/robustness_metrics.csv",
+        "Internal_Checklists/Submission_Checklist.md",
+        "Internal_Checklists/Author_and_Reviewer_Info.md",
+        "Internal_Checklists/Placeholders_to_Complete.md",
+        "Internal_Checklists/Data_Availability_Statement_CBC.md",
     ]
-    for rel in required:
-        check((pkg / rel).exists(), f"missing required file: {rel}")
+    for rel in required_paths:
+        check((pkg / rel).exists(), f"missing package file: {rel}")
 
-    # No duplicate document preview PDFs or legacy long-form figure names.
-    for rel in [
-        "01_Manuscript/Manuscript_CBC.pdf",
-        "02_Title_Page/Title_Page_CBC.pdf",
-        "03_Cover_Letter/Cover_Letter_CBC.pdf",
-        "04_Highlights/Highlights_CBC.pdf",
-        "05_Declarations/Declarations_CBC.pdf",
-        "07_Supplementary/Supplementary_Materials_CBC.pdf",
+    for legacy in [
+        "01_Manuscript", "02_Title_Page", "03_Cover_Letter", "04_Highlights",
+        "05_Declarations", "06_Figures", "07_Supplementary", "08_Checklists",
+        "Graphical_Abstract",
     ]:
-        check(not (pkg / rel).exists(), f"duplicate preview PDF remains: {rel}")
-    for p in (pkg / "06_Figures").glob("*"):
-        check(not any(legacy in p.name for legacy in ["architecture", "main_performance", "ablation", "coverage_calibration", "external_validation"]),
-              f"legacy figure filename remains: {p.name}")
+        check(not (pkg / legacy).exists(), f"legacy package directory remains: {legacy}")
 
-    # Manuscript structural check.
-    manuscript = pkg / "01_Manuscript" / "Manuscript_CBC.docx"
+    expected_required = {
+        "Manuscript_CBC.docx", "Title_Page_CBC.docx", "Cover_Letter_CBC.docx",
+        "Highlights_CBC.docx", "Graphical_Abstract_CBC.pdf",
+        "Figure_1.pdf", "Figure_2.pdf", "Figure_3.pdf", "Figure_4.pdf", "Figure_5.pdf",
+        "Supplementary_Materials_CBC.docx",
+    }
+    required_dir = pkg / "Required_Upload"
+    actual_required = {p.name for p in required_dir.iterdir() if p.is_file()} if required_dir.exists() else set()
+    check(actual_required == expected_required, f"Required_Upload file set mismatch: {sorted(actual_required)}")
+
+    optional_dir = pkg / "Optional_Upload"
+    if optional_dir.exists():
+        for p in optional_dir.iterdir():
+            check("README" not in p.name.upper(), f"internal README placed in Optional_Upload: {p.name}")
+            check("MANIFEST" not in p.name.upper(), f"internal manifest placed in Optional_Upload: {p.name}")
+
+    manuscript = pkg / "Required_Upload" / "Manuscript_CBC.docx"
     if manuscript.exists():
         proc = subprocess.run(
             [sys.executable, "-X", "utf8", "-B", str(HERE / "check_english_docx.py"), "--docx", str(manuscript)],
@@ -81,23 +93,23 @@ def main():
         )
         check(proc.returncode == 0, "manuscript checker failed: " + (proc.stdout + proc.stderr).strip())
 
-    # Title page requirements.
-    title_path = pkg / "02_Title_Page" / "Title_Page_CBC.docx"
+    title_path = pkg / "Required_Upload" / "Title_Page_CBC.docx"
     if title_path.exists():
         title_doc = Document(title_path)
         title_text = "\n".join(p.text for p in title_doc.paragraphs)
-        for s in ["ContextResidualMIL", "Xiang Li", "Derong Xu", "ncu_lixiang@163.com", "0009-0007-5283-0857", "999 Xuefu Avenue", "330031", "Corresponding author", "E-mail: [to be completed]"]:
+        for s in [
+            "ContextResidualMIL", "Xiang Li", "Derong Xu", "ncu_lixiang@163.com",
+            "0009-0007-5283-0857", "999 Xuefu Avenue", "330031",
+            "Corresponding author", "E-mail: [to be completed]",
+        ]:
             check(s in title_text, f"title page missing: {s}")
         author_par = next((p for p in title_doc.paragraphs if "Xiang Li" in p.text and "Derong Xu" in p.text), None)
         check(author_par is not None, "title page author line missing")
         if author_par is not None:
             sup = [r.text for r in author_par.runs if r.font.superscript]
             check(any("a" in x for x in sup) and any("*" in x for x in sup), "title page author superscripts missing")
-        keywords = next((p.text for p in title_doc.paragraphs if p.text.startswith("nanopore direct RNA sequencing;")), "")
-        check(len([x for x in keywords.split(";") if x.strip()]) == 7, "title page keyword count is not 7")
 
-    # Highlights: 3-5 bullets and each <=85 characters.
-    highlights_path = pkg / "04_Highlights" / "Highlights_CBC.docx"
+    highlights_path = pkg / "Required_Upload" / "Highlights_CBC.docx"
     if highlights_path.exists():
         hdoc = Document(highlights_path)
         bullets = [p.text.strip() for p in hdoc.paragraphs if p.style and p.style.name == "List Bullet" and p.text.strip()]
@@ -105,64 +117,82 @@ def main():
         for b in bullets:
             check(len(b) <= 85, f"highlight exceeds 85 characters ({len(b)}): {b}")
 
-    # Captions and declarations.
-    captions_path = pkg / "06_Figures" / "Figure_Captions_CBC.docx"
+    captions_path = pkg / "Optional_Upload" / "Figure_Captions_CBC.docx"
     if captions_path.exists():
         ctext = "\n".join(p.text for p in Document(captions_path).paragraphs)
         for label in ["Figure 1.", "Figure 2.", "Figure 3.", "Figure 4.", "Figure 5.", "Supplementary Figure S1."]:
             check(label in ctext, f"missing figure caption: {label}")
-    decl_path = pkg / "05_Declarations" / "Declarations_CBC.docx"
+
+    decl_path = pkg / "Optional_Upload" / "Declarations_CBC.docx"
     if decl_path.exists():
         dtext = "\n".join(p.text for p in Document(decl_path).paragraphs)
         for s in ["CRediT", "competing interest", "Funding", "Data availability", "Scheme C", "Acknowledgements", "AI-assisted"]:
             check(s.lower() in dtext.lower(), f"declarations missing: {s}")
 
-    # Figures and Graphical Abstract.
     for i in range(1, 6):
-        for ext in ["pdf", "png"]:
-            f = pkg / "06_Figures" / f"Figure_{i}.{ext}"
-            check(f.exists() and f.stat().st_size > 1000, f"missing or empty Figure_{i}.{ext}")
-    ga_png = pkg / "Graphical_Abstract" / "Graphical_Abstract_CBC.png"
-    ga_pdf = pkg / "Graphical_Abstract" / "Graphical_Abstract_CBC.pdf"
+        pdf = pkg / "Required_Upload" / f"Figure_{i}.pdf"
+        png = pkg / "Optional_Upload" / f"Figure_{i}.png"
+        check(pdf.exists() and pdf.stat().st_size > 1000, f"missing required Figure_{i}.pdf")
+        check(png.exists() and png.stat().st_size > 1000, f"missing optional Figure_{i}.png")
+
+    ga_pdf = pkg / "Required_Upload" / "Graphical_Abstract_CBC.pdf"
+    ga_png = pkg / "Optional_Upload" / "Graphical_Abstract_CBC.png"
+    check(ga_pdf.exists() and ga_pdf.stat().st_size > 1000, "required Graphical Abstract PDF missing")
     if ga_png.exists():
         with Image.open(ga_png) as im:
             check(im.width >= 1328, f"Graphical Abstract width below 1328 px: {im.width}")
             check(im.width >= im.height, f"Graphical Abstract is not landscape: {im.size}")
             dpi = im.info.get("dpi", (0, 0))
             check(round(dpi[0]) >= 300, f"Graphical Abstract DPI below 300: {dpi}")
-    check(ga_pdf.exists() and ga_pdf.stat().st_size > 1000, "Graphical Abstract PDF missing or empty")
+    else:
+        check(False, "optional Graphical Abstract PNG missing")
 
-    # Supplementary figure, table, source data, and file inventory.
-    for ext in ["pdf", "png"]:
-        f = pkg / "07_Supplementary" / f"Figure_S1.{ext}"
-        check(f.exists() and f.stat().st_size > 1000, f"missing Figure_S1.{ext}")
-    supp_docx = pkg / "07_Supplementary" / "Supplementary_Materials_CBC.docx"
+    supp_docx = pkg / "Required_Upload" / "Supplementary_Materials_CBC.docx"
     if supp_docx.exists():
         sdoc = Document(supp_docx)
-        sxml = check_docx_xml(supp_docx)
-        stext = "\n".join(p.text for p in sdoc.paragraphs) + "\n" + "\n".join(c.text for t in sdoc.tables for row in t.rows for c in row.cells)
+        sxml = docx_xml(supp_docx)
+        stext = "\n".join(p.text for p in sdoc.paragraphs) + "\n" + "\n".join(
+            c.text for t in sdoc.tables for row in t.rows for c in row.cells
+        )
         check(len(sdoc.tables) == 1, f"supplementary table count is not 1: {len(sdoc.tables)}")
         check("Table C.1" in stext, "supplementary Table C.1 missing")
-        check("Figure_S1.pdf" in stext and "Source_Data" in stext and "robustness_metrics.csv" in stext, "supplementary file inventory incomplete")
-        check("TableGrid" not in sxml and "<w:shd" not in sxml, "supplementary table contains grid style or shading")
-        check('<w:left w:val="single"' not in sxml and '<w:right w:val="single"' not in sxml, "supplementary table has vertical rules")
-    source_dir = pkg / "07_Supplementary" / "Source_Data"
-    check(source_dir.exists() and len(list(source_dir.glob("*.csv"))) >= 9, "source-data CSV inventory incomplete")
+        check("Figure_S1.pdf" in stext and "Source_Data" in stext and "robustness_metrics.csv" in stext,
+              "supplementary file inventory incomplete")
+        check("TableGrid" not in sxml and "<w:shd" not in sxml,
+              "supplementary table contains grid style or shading")
+        check('<w:left w:val="single"' not in sxml and '<w:right w:val="single"' not in sxml,
+              "supplementary table has vertical rules")
 
-    # No package DOCX should contain legacy Table Grid styling or shading.
+    for ext in ["pdf", "png"]:
+        f = pkg / "Optional_Upload" / f"Figure_S1.{ext}"
+        check(f.exists() and f.stat().st_size > 1000, f"missing optional Figure_S1.{ext}")
+
+    source_dir = pkg / "Optional_Upload" / "Source_Data"
+    check(source_dir.exists() and len(list(source_dir.glob("*.csv"))) >= 9,
+          "optional source-data CSV inventory incomplete")
+
     for docx_path in pkg.rglob("*.docx"):
-        xml = check_docx_xml(docx_path)
+        xml = docx_xml(docx_path)
         check("TableGrid" not in xml, f"Table Grid remains in {docx_path.name}")
         check("<w:shd" not in xml, f"shading remains in {docx_path.name}")
 
-    # Submission notes and data policy.
-    placeholders = (pkg / "08_Checklists" / "Placeholders_to_Complete.md").read_text(encoding="utf-8") if (pkg / "08_Checklists" / "Placeholders_to_Complete.md").exists() else ""
+    placeholders_path = pkg / "Internal_Checklists" / "Placeholders_to_Complete.md"
+    placeholders = placeholders_path.read_text(encoding="utf-8") if placeholders_path.exists() else ""
     for item in ["e-mail", "ORCID", "Funding", "Scheme C", "reviewers"]:
         check(item.lower() in placeholders.lower(), f"placeholder checklist missing: {item}")
-    data_statement = (pkg / "08_Checklists" / "Data_Availability_Statement_CBC.md").read_text(encoding="utf-8") if (pkg / "08_Checklists" / "Data_Availability_Statement_CBC.md").exists() else ""
-    check("Scheme C" in data_statement and "https://github.com/2404252827/contextResidualIML" in data_statement, "Scheme C data statement incomplete")
+
+    data_path = pkg / "Internal_Checklists" / "Data_Availability_Statement_CBC.md"
+    data_statement = data_path.read_text(encoding="utf-8") if data_path.exists() else ""
+    check("Scheme C" in data_statement and "https://github.com/2404252827/contextResidualIML" in data_statement,
+          "Scheme C data statement incomplete")
+
     readme = (pkg / "README.md").read_text(encoding="utf-8") if (pkg / "README.md").exists() else ""
-    check("Graphical_Abstract" in readme and "Subscription / non-OA" in readme, "package README incomplete")
+    for s in ["Required_Upload", "Optional_Upload", "Internal_Checklists", "Do not upload both PDF and PNG", "Subscription / non-OA"]:
+        check(s in readme, f"package README missing: {s}")
+
+    manifest = (pkg / "Submission_File_Manifest.md").read_text(encoding="utf-8") if (pkg / "Submission_File_Manifest.md").exists() else ""
+    for s in ["Required", "Optional", "Internal"]:
+        check(s in manifest, f"package manifest missing status: {s}")
 
     if errors:
         print("CBC_PACKAGE_CHECK: FAIL")

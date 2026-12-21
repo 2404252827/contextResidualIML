@@ -92,6 +92,29 @@ def copy_png_with_dpi(src: Path, dst: Path, dpi: int = 300):
         im.save(dst, format="PNG", dpi=(dpi, dpi))
 
 
+def remove_legacy_package_directories(pkg: Path):
+    """Remove only the known legacy subfolders after validating they are inside pkg."""
+    root = pkg.resolve()
+    legacy_dirs = [
+        "01_Manuscript", "02_Title_Page", "03_Cover_Letter", "04_Highlights",
+        "05_Declarations", "06_Figures", "07_Supplementary", "08_Checklists",
+        "Graphical_Abstract",
+    ]
+    for rel in legacy_dirs:
+        target = (pkg / rel).resolve()
+        if target == root or not target.is_relative_to(root):
+            raise ValueError(f"refusing to clean unsafe package path: {target}")
+        if not target.exists():
+            continue
+        children = sorted(target.rglob("*"), key=lambda x: len(x.parts), reverse=True)
+        for child in children:
+            if child.is_symlink() or child.is_file():
+                child.unlink()
+            elif child.is_dir():
+                child.rmdir()
+        target.rmdir()
+
+
 def make_title_page(path: Path):
     doc = new_doc()
     para(doc, "Title Page", size=14, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=12)
@@ -235,6 +258,8 @@ def make_figure_captions(path: Path):
 
 
 def write_checklists(pkg: Path):
+    internal = pkg / "Internal_Checklists"
+    internal.mkdir(parents=True, exist_ok=True)
     checklist = """# CBC Submission Checklist
 
 ## Must be completed before submission
@@ -265,19 +290,28 @@ def write_checklists(pkg: Path):
 - [ ] Choose the Subscription / non-OA route to avoid an APC; do not select Gold Open Access by mistake.
 - [ ] Verify whether any page charges or color charges apply in the current Guide for Authors.
 
-## Files to upload
-- [ ] `01_Manuscript/Manuscript_CBC.docx` — editable manuscript.
-- [ ] `02_Title_Page/Title_Page_CBC.docx` — title page with author and affiliation details.
-- [ ] `03_Cover_Letter/Cover_Letter_CBC.docx` — cover letter.
-- [ ] `04_Highlights/Highlights_CBC.docx` — five highlights.
-- [ ] `05_Declarations/Declarations_CBC.docx` — declarations (if not entered directly in the system).
-- [ ] `06_Figures/Figure_1.pdf`–`Figure_5.pdf` — preferred vector figure files; PNG versions supplied as alternates.
-- [ ] `06_Figures/Figure_Captions_CBC.docx` — standalone captions.
-- [ ] `Graphical_Abstract/Graphical_Abstract_CBC.pdf` — preferred Graphical Abstract; PNG version supplied as alternative.
-- [ ] `07_Supplementary/Supplementary_Materials_CBC.docx` — combined supplement.
-- [ ] `07_Supplementary/Figure_S1.pdf` — supplementary figure.
-- [ ] `07_Supplementary/Source_Data/` — source data CSVs.
-- [ ] `07_Supplementary/robustness_metrics.csv` — complete robustness metrics.
+## Required uploads (`Required_Upload/`)
+- [ ] `Required_Upload/Manuscript_CBC.docx` — editable manuscript.
+- [ ] `Required_Upload/Title_Page_CBC.docx` — title page with author and affiliation details.
+- [ ] `Required_Upload/Cover_Letter_CBC.docx` — cover letter.
+- [ ] `Required_Upload/Highlights_CBC.docx` — five highlights.
+- [ ] `Required_Upload/Graphical_Abstract_CBC.pdf` — preferred Graphical Abstract.
+- [ ] `Required_Upload/Figure_1.pdf`–`Required_Upload/Figure_5.pdf` — preferred vector figure files.
+- [ ] `Required_Upload/Supplementary_Materials_CBC.docx` — combined supplementary document.
+
+## Optional uploads (`Optional_Upload/`)
+- [ ] `Optional_Upload/Declarations_CBC.docx` — standalone declarations, if the system asks for a file.
+- [ ] `Optional_Upload/Figure_Captions_CBC.docx` — standalone captions, if the system asks for a separate caption file.
+- [ ] `Optional_Upload/Graphical_Abstract_CBC.png` — raster Graphical Abstract alternative, only if PDF is not accepted.
+- [ ] `Optional_Upload/Figure_1.png`–`Optional_Upload/Figure_5.png` — raster alternatives, only if PDF is not accepted; do not upload both formats for the same figure.
+- [ ] `Optional_Upload/Figure_S1.pdf` / `Figure_S1.png` — standalone Supplementary Figure S1, only if the system requests it separately.
+- [ ] `Optional_Upload/Source_Data/` — numeric source data, if the system requests supplementary data.
+- [ ] `Optional_Upload/robustness_metrics.csv` — complete robustness metrics, if the system requests supplementary data.
+
+## Internal files (do not upload)
+- [ ] `README.md`
+- [ ] `Submission_File_Manifest.md`
+- [ ] `Internal_Checklists/`
 
 ## Submission-system checks
 - [ ] Confirm author order: Xiang Li (first author), Derong Xu (corresponding author).
@@ -288,7 +322,7 @@ def write_checklists(pkg: Path):
 - [ ] Confirm the cover letter is addressed to the Editor-in-Chief and all statements are accurate.
 - [ ] Keep the Journal’s generated submission PDF for final visual inspection before clicking Submit.
 """
-    (pkg / "08_Checklists" / "Submission_Checklist.md").write_text(checklist, encoding="utf-8")
+    (internal / "Submission_Checklist.md").write_text(checklist, encoding="utf-8")
 
     info = f"""# Author and Reviewer Information
 
@@ -320,7 +354,7 @@ Notes:
 - Affiliation: {AFFILIATION}.
 - E-mail: [to be completed].
 """
-    (pkg / "08_Checklists" / "Author_and_Reviewer_Info.md").write_text(info, encoding="utf-8")
+    (internal / "Author_and_Reviewer_Info.md").write_text(info, encoding="utf-8")
 
     placeholders = """# Items that cannot be completed without author confirmation
 
@@ -335,7 +369,7 @@ Notes:
 
 All other CBC formatting items in this package are prepared. Do not upload until the items above are resolved.
 """
-    (pkg / "08_Checklists" / "Placeholders_to_Complete.md").write_text(placeholders, encoding="utf-8")
+    (internal / "Placeholders_to_Complete.md").write_text(placeholders, encoding="utf-8")
 
     data_statement = f"""# Data Availability Statement (CBC Scheme C)
 
@@ -343,7 +377,7 @@ All primary datasets analyzed in this study are publicly available from the m6An
 
 **Why this needs confirmation:** the supplied CBC guide states that Scheme C applies to this journal. The journal therefore requires either public repository deposit/linking or an explicit reason for data that cannot be shared. The sentence in brackets must be completed before submission.
 """
-    (pkg / "08_Checklists" / "Data_Availability_Statement_CBC.md").write_text(data_statement, encoding="utf-8")
+    (internal / "Data_Availability_Statement_CBC.md").write_text(data_statement, encoding="utf-8")
 
 
 def main():
@@ -351,43 +385,26 @@ def main():
     ap.add_argument("--package-dir", default=str(DEFAULT_PACKAGE))
     args = ap.parse_args()
     pkg = Path(args.package_dir)
-    subdirs = [
-        "01_Manuscript", "02_Title_Page", "03_Cover_Letter", "04_Highlights",
-        "05_Declarations", "06_Figures", "07_Supplementary", "08_Checklists",
-        "Graphical_Abstract",
-    ]
-    for sub in subdirs:
-        (pkg / sub).mkdir(parents=True, exist_ok=True)
+    pkg.mkdir(parents=True, exist_ok=True)
+    remove_legacy_package_directories(pkg)
 
-    # Remove duplicate preview PDFs and legacy long-form figure names from earlier builds.
-    stale_relative = [
-        "01_Manuscript/Manuscript_CBC.pdf",
-        "02_Title_Page/Title_Page_CBC.pdf",
-        "03_Cover_Letter/Cover_Letter_CBC.pdf",
-        "04_Highlights/Highlights_CBC.pdf",
-        "05_Declarations/Declarations_CBC.pdf",
-        "06_Figures/Figure_Captions_CBC.pdf",
-        "07_Supplementary/Supplementary_Materials_CBC.pdf",
-        "07_Supplementary/Figure_S1_robustness.pdf",
-        "07_Supplementary/Figure_S1_robustness.png",
-        "07_Supplementary/Figure_S1_robustness.csv",
-    ]
-    for rel in stale_relative:
-        target = pkg / rel
-        if target.exists():
-            target.unlink()
+    required_dir = pkg / "Required_Upload"
+    optional_dir = pkg / "Optional_Upload"
+    internal_dir = pkg / "Internal_Checklists"
+    for directory in (required_dir, optional_dir, internal_dir):
+        directory.mkdir(parents=True, exist_ok=True)
 
     manuscript = ARTICLE_DIR / "ContextResidualMIL_Manuscript_CBC.docx"
     if not manuscript.exists():
         raise FileNotFoundError(f"English manuscript not found: {manuscript}")
-    shutil.copy2(manuscript, pkg / "01_Manuscript" / "Manuscript_CBC.docx")
+    shutil.copy2(manuscript, required_dir / "Manuscript_CBC.docx")
 
-    make_title_page(pkg / "02_Title_Page" / "Title_Page_CBC.docx")
-    make_cover_letter(pkg / "03_Cover_Letter" / "Cover_Letter_CBC.docx")
-    make_highlights(pkg / "04_Highlights" / "Highlights_CBC.docx")
-    make_declarations(pkg / "05_Declarations" / "Declarations_CBC.docx")
-    make_figure_captions(pkg / "06_Figures" / "Figure_Captions_CBC.docx")
-    make_supplementary_docx(pkg / "07_Supplementary" / "Supplementary_Materials_CBC.docx")
+    make_title_page(required_dir / "Title_Page_CBC.docx")
+    make_cover_letter(required_dir / "Cover_Letter_CBC.docx")
+    make_highlights(required_dir / "Highlights_CBC.docx")
+    make_declarations(optional_dir / "Declarations_CBC.docx")
+    make_figure_captions(optional_dir / "Figure_Captions_CBC.docx")
+    make_supplementary_docx(required_dir / "Supplementary_Materials_CBC.docx")
     write_checklists(pkg)
 
     figure_map = [
@@ -397,60 +414,38 @@ def main():
         ("Figure_4_coverage_calibration", "Figure_4"),
         ("Figure_5_external_validation", "Figure_5"),
     ]
-    legacy_figures = []
     for src_stem, dst_stem in figure_map:
-        legacy_figures.extend([f"{src_stem}.pdf", f"{src_stem}.png"])
         src_pdf = FIG_PDF / f"{src_stem}.pdf"
         src_png = FIG_PNG / f"{src_stem}.png"
         if not src_pdf.exists() or not src_png.exists():
             raise FileNotFoundError(f"missing figure source: {src_pdf} / {src_png}")
-        shutil.copy2(src_pdf, pkg / "06_Figures" / f"{dst_stem}.pdf")
-        copy_png_with_dpi(src_png, pkg / "06_Figures" / f"{dst_stem}.png")
-    for name in legacy_figures:
-        stale = pkg / "06_Figures" / name
-        if stale.exists():
-            stale.unlink()
+        shutil.copy2(src_pdf, required_dir / f"{dst_stem}.pdf")
+        copy_png_with_dpi(src_png, optional_dir / f"{dst_stem}.png")
 
     ga_png_source = FIG_PNG / "Figure_1_architecture.png"
     ga_pdf_source = FIG_PDF / "Figure_1_architecture.pdf"
     with Image.open(ga_png_source) as im:
         if im.width < 1328 or im.width < im.height:
             raise ValueError(f"Graphical Abstract image must be landscape and at least 1328 px wide: {im.size}")
-    shutil.copy2(ga_pdf_source, pkg / "Graphical_Abstract" / "Graphical_Abstract_CBC.pdf")
-    copy_png_with_dpi(ga_png_source, pkg / "Graphical_Abstract" / "Graphical_Abstract_CBC.png")
+    shutil.copy2(ga_pdf_source, required_dir / "Graphical_Abstract_CBC.pdf")
+    copy_png_with_dpi(ga_png_source, optional_dir / "Graphical_Abstract_CBC.png")
 
     supp_pdf = FIG_PDF / "Figure_S1_robustness.pdf"
     supp_png = FIG_PNG / "Figure_S1_robustness.png"
     if not supp_pdf.exists() or not supp_png.exists():
         raise FileNotFoundError("missing Supplementary Figure S1 source")
-    shutil.copy2(supp_pdf, pkg / "07_Supplementary" / "Figure_S1.pdf")
-    copy_png_with_dpi(supp_png, pkg / "07_Supplementary" / "Figure_S1.png")
+    shutil.copy2(supp_pdf, optional_dir / "Figure_S1.pdf")
+    copy_png_with_dpi(supp_png, optional_dir / "Figure_S1.png")
 
     robustness_csv = ROBUSTNESS_DIR / "robustness_metrics.csv"
     if robustness_csv.exists():
-        shutil.copy2(robustness_csv, pkg / "07_Supplementary" / "robustness_metrics.csv")
+        shutil.copy2(robustness_csv, optional_dir / "robustness_metrics.csv")
     if not SOURCE_DATA.exists():
         raise FileNotFoundError(f"source data directory not found: {SOURCE_DATA}")
-    dest = pkg / "07_Supplementary" / "Source_Data"
+    dest = optional_dir / "Source_Data"
     dest.mkdir(parents=True, exist_ok=True)
     for src in sorted(SOURCE_DATA.glob("*.csv")):
         shutil.copy2(src, dest / src.name)
-
-    (pkg / "Graphical_Abstract" / "README.md").write_text(
-        "# Graphical Abstract\n\n"
-        "The Graphical Abstract summarizes the ContextResidualMIL architecture and inference path. "
-        "`Graphical_Abstract_CBC.pdf` is the preferred vector file; `Graphical_Abstract_CBC.png` is "
-        "provided as an alternative and has a landscape aspect ratio with width well above 1328 pixels.\n",
-        encoding="utf-8",
-    )
-    (pkg / "07_Supplementary" / "README.md").write_text(
-        "# Supplementary Files\n\n"
-        "- `Supplementary_Materials_CBC.docx` — combined supplementary document with Supplementary Figure S1, Table C.1, and the file inventory.\n"
-        "- `Figure_S1.pdf` and `Figure_S1.png` — standalone inference-time robustness figure.\n"
-        "- `robustness_metrics.csv` — complete long-form metrics for all perturbation conditions.\n"
-        "- `Source_Data/` — numeric source data underlying Figures 2–5 and Supplementary Figure S1.\n",
-        encoding="utf-8",
-    )
 
     readme = f"""# CBC Submission Package
 
@@ -461,46 +456,62 @@ This folder contains the submission materials for:
 Authors: {AUTHORS_PLAIN}<br>
 Affiliation: {AFFILIATION}
 
-## Contents
+## `Required_Upload/` — upload these files
 
-- `01_Manuscript/Manuscript_CBC.docx` — English manuscript in CBC style with embedded figures, editable tables, native Word equations, author–year citations, declarations, references, and appendices.
-- `02_Title_Page/Title_Page_CBC.docx` — title page with superscript affiliations, corresponding-author designation, and author-contact placeholders.
-- `03_Cover_Letter/Cover_Letter_CBC.docx` — cover letter draft.
-- `04_Highlights/Highlights_CBC.docx` — five highlights, each ≤85 characters including spaces.
-- `05_Declarations/Declarations_CBC.docx` — CRediT, competing interest, funding placeholder, Scheme C data statement, AI-use disclosure, acknowledgements, and contact details.
-- `06_Figures/` — Figures 1–5 as separate PDF and PNG files with standard logical names, plus standalone captions.
-- `Graphical_Abstract/` — separate PDF and PNG Graphical Abstract.
-- `07_Supplementary/` — Supplementary Figure S1, Table C.1, robustness metrics, source-data CSVs, and a file inventory.
-- `08_Checklists/` — submission checklist, author/reviewer template, placeholder list, and data-availability statement draft.
+- `Manuscript_CBC.docx` — main manuscript in CBC style.
+- `Title_Page_CBC.docx` — title page with author and affiliation details.
+- `Cover_Letter_CBC.docx` — cover letter.
+- `Highlights_CBC.docx` — five highlights, each ≤85 characters including spaces.
+- `Graphical_Abstract_CBC.pdf` — preferred Graphical Abstract file.
+- `Figure_1.pdf`–`Figure_5.pdf` — one preferred vector file per main figure.
+- `Supplementary_Materials_CBC.docx` — combined supplementary document containing Supplementary Figure S1, Table C.1, and the supplementary file inventory.
+
+## `Optional_Upload/` — upload only when the submission system requests them
+
+- `Declarations_CBC.docx` — standalone declarations; the manuscript also contains them.
+- `Figure_Captions_CBC.docx` — standalone captions; captions also appear with the figures in the manuscript.
+- `Graphical_Abstract_CBC.png` — raster alternative to the required PDF.
+- `Figure_1.png`–`Figure_5.png` — raster alternatives to the preferred PDF figures.
+- `Figure_S1.pdf` and `Figure_S1.png` — standalone Supplementary Figure S1; the combined supplementary document already includes it.
+- `Source_Data/` — numeric source data underlying Figures 2–5 and Supplementary Figure S1.
+- `robustness_metrics.csv` — complete long-form robustness metrics.
+
+Do not upload both PDF and PNG versions of the same figure. Do not upload the internal files below.
+
+## `Internal_Checklists/` — do not upload
+
+- `Submission_Checklist.md` — pre-submission checklist.
+- `Author_and_Reviewer_Info.md` — author and suggested-reviewer template.
+- `Placeholders_to_Complete.md` — items requiring author confirmation.
+- `Data_Availability_Statement_CBC.md` — Scheme C data-statement draft.
 
 ## Required before submission
 
-Complete the items in `08_Checklists/Placeholders_to_Complete.md`. In particular, confirm e-mail addresses, ORCID, funding, competing-interest wording, the Scheme C reason for derived artifacts, and suggested reviewers. Choose the **Subscription / non-OA** route to avoid an APC.
+Complete the items in `Internal_Checklists/Placeholders_to_Complete.md`. In particular, confirm the corresponding-author e-mail and ORCID, department/address details, funding, competing-interest wording, the Scheme C reason for derived artifacts, and suggested reviewers. Choose the **Subscription / non-OA** route to avoid an APC.
 """
     (pkg / "README.md").write_text(readme, encoding="utf-8")
 
     manifest = """# Submission File Manifest
 
-| File or folder | Purpose |
-|---|---|
-| `01_Manuscript/Manuscript_CBC.docx` | Editable English manuscript |
-| `02_Title_Page/Title_Page_CBC.docx` | Title page and author details |
-| `03_Cover_Letter/Cover_Letter_CBC.docx` | Cover letter |
-| `04_Highlights/Highlights_CBC.docx` | Five journal highlights |
-| `05_Declarations/Declarations_CBC.docx` | Declarations and author information |
-| `06_Figures/Figure_1.pdf`–`Figure_5.pdf` | Preferred vector figure files |
-| `06_Figures/Figure_1.png`–`Figure_5.png` | Raster figure alternatives (300 dpi) |
-| `06_Figures/Figure_Captions_CBC.docx` | Standalone figure captions |
-| `Graphical_Abstract/Graphical_Abstract_CBC.pdf` | Preferred Graphical Abstract |
-| `Graphical_Abstract/Graphical_Abstract_CBC.png` | Raster Graphical Abstract alternative |
-| `07_Supplementary/Supplementary_Materials_CBC.docx` | Combined supplementary document |
-| `07_Supplementary/Figure_S1.pdf` | Supplementary Figure S1 |
-| `07_Supplementary/Source_Data/` | Numeric source data for Figures 2–5 and Figure S1 |
-| `07_Supplementary/robustness_metrics.csv` | Complete robustness metrics |
-| `08_Checklists/Submission_Checklist.md` | Pre-submission checklist |
-| `08_Checklists/Author_and_Reviewer_Info.md` | Author and reviewer template |
-| `08_Checklists/Placeholders_to_Complete.md` | Items requiring author confirmation |
-| `08_Checklists/Data_Availability_Statement_CBC.md` | Scheme C data-statement draft |
+| Status | Path | Purpose |
+|---|---|---|
+| Required | `Required_Upload/Manuscript_CBC.docx` | Editable English manuscript |
+| Required | `Required_Upload/Title_Page_CBC.docx` | Title page and author details |
+| Required | `Required_Upload/Cover_Letter_CBC.docx` | Cover letter |
+| Required | `Required_Upload/Highlights_CBC.docx` | Five journal highlights |
+| Required | `Required_Upload/Graphical_Abstract_CBC.pdf` | Preferred Graphical Abstract |
+| Required | `Required_Upload/Figure_1.pdf`–`Figure_5.pdf` | Preferred vector figure files |
+| Required | `Required_Upload/Supplementary_Materials_CBC.docx` | Combined supplementary document |
+| Optional | `Optional_Upload/Declarations_CBC.docx` | Standalone declarations |
+| Optional | `Optional_Upload/Figure_Captions_CBC.docx` | Standalone figure captions |
+| Optional | `Optional_Upload/Graphical_Abstract_CBC.png` | Raster Graphical Abstract alternative |
+| Optional | `Optional_Upload/Figure_1.png`–`Figure_5.png` | Raster figure alternatives |
+| Optional | `Optional_Upload/Figure_S1.pdf` / `Figure_S1.png` | Standalone Supplementary Figure S1 |
+| Optional | `Optional_Upload/Source_Data/` | Numeric source data |
+| Optional | `Optional_Upload/robustness_metrics.csv` | Complete robustness metrics |
+| Internal | `README.md` | Package overview; do not upload |
+| Internal | `Submission_File_Manifest.md` | File manifest; do not upload |
+| Internal | `Internal_Checklists/` | Local checks and author information; do not upload |
 """
     (pkg / "Submission_File_Manifest.md").write_text(manifest, encoding="utf-8")
     print("created CBC submission package:", pkg)
