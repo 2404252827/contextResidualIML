@@ -177,4 +177,4 @@ segm6a/
 - 所有新模型代码放在 `work/segm6a/`；
 - 将 ContextResidualMIL 定位为 m6Anet 的 context-aware extension，不宣称完全独立发明；
 - 当前最终模型只保留无版本号的正式配置与结果路径；
-- 中文 Word 已于 2026-12-20 全面修订；英文 Word 仅在未来明确授权时再同步；论文图片已按最终结果重新生成并新增 Supplementary Figure S1（鲁棒性）。
+- 中文 Word 已于 2026-12-20 全面修订；英文 CBC 投稿稿与 CBC 投稿材料包已准备（目标期刊 Computational Biology and Chemistry，尚未投稿）；论文图片已按最终结果重新生成并新增 Supplementary Figure S1（鲁棒性）。

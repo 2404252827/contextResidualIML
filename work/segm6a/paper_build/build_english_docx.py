@@ -1,282 +1,310 @@
-from __future__ import annotations
+from pathlib import Path
+import argparse
 import re
 import sys
-from pathlib import Path
 
-BUILD_DIR = Path(r"D:\Program_projects\m6Anet\work\segm6a\paper_build")
-sys.path.insert(0, str(BUILD_DIR))
+parser = argparse.ArgumentParser()
+parser.add_argument("--output-name", default="论文初稿_英文_CBC.docx")
+args = parser.parse_args()
 
-# keep common import simple
+sys.path.insert(0, str(Path(r"D:\Program_projects\m6Anet\work\segm6a\paper_build")))
 from build_docx_common import ARTICLE_DIR, parse_bib, build_document
 
-MAIN = (ARTICLE_DIR / "main.tex").read_text(encoding="utf-8")
-APP = (ARTICLE_DIR / "appendix.tex").read_text(encoding="utf-8")
+entries = parse_bib(ARTICLE_DIR.parent / "参考文献" / "references.bib")
+blocks = []
 
-EQ_MAIN = [
-    "p̂^base = 1 − ∏_{i=1}^{R} (1 − p_i^base),    z^base = logit(p̂^base)",
-    "h_{i,p} = MLP_pos([x_{i,p}; e_{k_i}]) + u_p",
-    "α_{i,p} = exp(w_pos^T h_{i,p}) / Σ_{q=1}^{3} exp(w_pos^T h_{i,q}),    s_i = Σ_{p=1}^{3} α_{i,p} h_{i,p}",
-    "z_i^ctx = z_i^base + s · g_ctx(t̃_i)",
-    "g_i = σ(W_g t̃_i),    e_i = w_a^T (LayerNorm(W_s t̃_i) ⊙ g_i),    a_i = exp(e_i) / Σ_{j=1}^{R} exp(e_j)",
-    "ψ(z) = [mean, std, max, min, q25, q50, q75, top1, top2, top3, top5, top10, topR, f>−2, f>−1, f>0, f>1]",
-    "z = z^base + Δ,    p̂ = σ(z)",
-    "L = 0.5 (L_view + L_ens) + λ_cons MSE(p̂^(1), p̂^(2)) + λ_seg L_seg + λ_reg ||Δ||_2^2",
+MATH_MAP = {
+    "b = Σ_i a_i t̃_i": r"b = \sum_i a_i \tilde{t}_i",
+    "ECE = Σ_{b=1}^{10} (n_b / N) |p̄_b − f_b|": r"\mathrm{ECE} = \sum_{b=1}^{10} (n_b / N) |\bar{p}_b - f_b|",
+    "x_i ∈ R^9": r"x_i \in R^9",
+    "y ∈ {0,1}": r"y \in \{0,1\}",
+    "R = 20": r"R = 20",
+    "x_i^center": r"x_i^{\mathrm{center}}",
+    "x_i^left": r"x_i^{\mathrm{left}}",
+    "x_i^right": r"x_i^{\mathrm{right}}",
+    "p_i^base": r"p_i^{\mathrm{base}}",
+    "p̂^base": r"\hat{p}^{\mathrm{base}}",
+    "p̂^(1)": r"\hat{p}^{(1)}",
+    "p̂^(2)": r"\hat{p}^{(2)}",
+    "z_i^base": r"z_i^{\mathrm{base}}",
+    "z^base": r"z^{\mathrm{base}}",
+    "z_i^seg": r"z_i^{\mathrm{seg}}",
+    "z^seg": r"z^{\mathrm{seg}}",
+    "z_i^ctx": r"z_i^{\mathrm{ctx}}",
+    "z^ctx": r"z^{\mathrm{ctx}}",
+    "z^attn": r"z^{\mathrm{attn}}",
+    "h_i^base": r"h_i^{\mathrm{base}}",
+    "h_{i,p}": r"h_{i,p}",
+    "h_{i,q}": r"h_{i,q}",
+    "x_{i,p}": r"x_{i,p}",
+    "α_{i,p}": r"\alpha_{i,p}",
+    "α_i": r"\alpha_i",
+    "e_{k_i}": r"e_{k_i}",
+    "w_pos^T": r"w_{\mathrm{pos}}^{T}",
+    "W_g": r"W_g",
+    "W_s": r"W_s",
+    "w_a^T": r"w_a^{T}",
+    "g_ctx(t̃_i)": r"g_{\mathrm{ctx}}(\tilde{t}_i)",
+    "g_ctx": r"g_{\mathrm{ctx}}",
+    "t̃_i": r"\tilde{t}_i",
+    "u_p": r"u_p",
+    "s_i": r"s_i",
+    "g_i": r"g_i",
+    "e_i": r"e_i",
+    "e_j": r"e_j",
+    "a_i": r"a_i",
+    "top_k": r"\mathrm{top}_k",
+    "L_view": r"\mathcal{L}_{\mathrm{view}}",
+    "L_ens": r"\mathcal{L}_{\mathrm{ens}}",
+    "L_seg": r"\mathcal{L}_{\mathrm{seg}}",
+    "λ_seg": r"\lambda_{\mathrm{seg}}",
+    "λ_cons": r"\lambda_{\mathrm{cons}}",
+    "λ_reg": r"\lambda_{\mathrm{reg}}",
+    "||Δ||_2^2": r"\|\Delta\|_2^2",
+    "p̂": r"\hat{p}",
+    "x_i": r"x_i",
+    "c_i": r"c_i",
+    "k_i": r"k_i",
+    "t_i": r"t_i",
+    "R^9": r"R^9",
+    "R^8": r"R^8",
+    "ψ(·)": r"\psi(\cdot)",
+    "n_b": r"n_b",
+    "p̄_b": r"\bar{p}_b",
+    "f_b": r"f_b",
+}
+_MATH_KEYS = sorted(MATH_MAP, key=len, reverse=True)
+_MATH_RE = re.compile("|".join(re.escape(k) for k in _MATH_KEYS))
+
+
+def _replace_plain_math(segment: str) -> str:
+    return _MATH_RE.sub(lambda m: "$" + MATH_MAP[m.group(0)] + "$", segment)
+
+
+def normalize_math_text(text: str) -> str:
+    parts = re.split(r"(\$[^$]+\$)", str(text))
+    out = []
+    for part in parts:
+        if len(part) >= 2 and part.startswith("$") and part.endswith("$"):
+            out.append(part)
+        else:
+            out.append(_replace_plain_math(part))
+    return "".join(out)
+
+
+blocks += [
+    ("title", "ContextResidualMIL: a context-aware residual extension of m6Anet for nanopore direct RNA m6A detection", "Xiang Li, Derong Xu*\nNanchang University, Nanchang, Jiangxi, China\n*Corresponding author: Derong Xu (email to be added)"),
+    ("h1", "Abstract"),
+    ("p", """Nanopore direct RNA sequencing enables transcriptome-wide detection of N6-methyladenosine (m6A), but most supervised methods encode each read independently and aggregate read-level scores by noisy-OR pooling. This formulation does not explicitly model interactions among reads from the same site and has not been systematically evaluated under domain shifts or inference-time perturbations. We present ContextResidualMIL, a context-aware residual extension of the multiple-instance learning (MIL) framework m6Anet. The model retains an m6Anet-compatible read branch and noisy-OR anchor, and adds 9-dimensional position-contrast features, motif-aware three-position soft segmentation, a permutation-equivariant read-context Transformer, gated attention pooling, multi-statistic read summaries, and a residual calibration module anchored on the base site logit; consistency is used only as an auxiliary training regularizer. On the held-out HCT116 test set (17,559 sites; 734 positives), the five-model × five-view ensemble of ContextResidualMIL achieved ROC AUC 0.9390 ± 0.0010 and PR AUC 0.5369 ± 0.0022, compared with 0.9198 ± 0.0007 / 0.4833 ± 0.0040 for m6Anet and 0.8627 ± 0.0018 / 0.3437 ± 0.0036 for a parameter-matched wide MLP. The seed-42 paired bootstrap difference was +0.0547 in PR AUC (95% CI +0.0382 to +0.0719) and +0.0187 in ROC AUC (95% CI +0.0132 to +0.0243). Single-factor ablation showed that removing the read-context Transformer changed ensemble PR AUC by −0.0079 (95% CI −0.0158 to −0.0016), whereas removing segmentation changed it by −0.0064 (95% CI −0.0130 to +0.0004) and removing consistency had a negligible effect. In HepG2 external evaluation, zero-shot transfer of HCT116-trained models was near chance. After in-domain training with five HepG2 seeds, ContextResidualMIL reached ROC/PR 0.6768 / 0.3141, compared with 0.5628 / 0.1967 for m6Anet; because HepG2 simultaneously changes cell line, sequencing run and label assay, this is a bundled domain-shift analysis rather than a pure cross-chemistry test. Under inference-time perturbations, ContextResidualMIL retained the highest absolute performance at every tested level, including five reads, 50% flank dropout, and normalized feature noise up to σ = 0.20. These results position ContextResidualMIL as a calibrated, context-aware residual refinement of m6Anet rather than a replacement for m6Anet-style read evidence; external generalization and cross-chemistry reliability remain open problems."""),
+    ("keywords", "Keywords: nanopore direct RNA sequencing; m6A; multiple-instance learning; read-context Transformer; calibration; domain generalization and robustness"),
+    ("h1", "1 Introduction"),
+    ("p", """N6-methyladenosine (m6A) is one of the most abundant internal chemical modifications of eukaryotic messenger RNA and a core component of the epitranscriptome. It is installed by a multi-subunit methyltransferase writer complex, removed by demethylases, and recognized by reader proteins, thereby affecting RNA processing, stability, localization, and translation {c:dominissini2012topology,meyer2012comprehensive,zaccara2019reading,boulias2023biological}. Mapping m6A at single-base resolution is therefore essential for understanding both normal RNA biology and disease-associated regulatory programs. Antibody-based and chemical-assisted mapping methods have provided reference methylomes {c:linder2015single,koh2019atlas,liu2023absolute,meyer2019dart,garcia2019deciphering}, but these assays differ in resolution, stoichiometry, reagent-specific bias, and label noise. These differences require computational models to be evaluated not only for in-distribution ranking performance but also under independent data and perturbation conditions."""),
+    ("p", """Oxford Nanopore direct RNA sequencing reads native RNA molecules without reverse transcription or PCR amplification {c:garalde2018highly,workman2019nanopore}. Because an RNA modification alters the current signal recorded as the molecule passes through a nanopore, modification detection can be formulated as a supervised learning problem on signal-derived read features. EpiNano exploited systematic differences in current and base-calling error profiles between modified and unmodified reads {c:liu2019accurate}; xPore and Nanocompore used comparative strategies against matched controls {c:pratanwanich2021identification,leger2021rna}; and Nanom6A extended nanopore signal analysis to quantitative m6A profiling in plants {c:gao2021quantitative}. More recent work has explored semi-supervised learning, long-read deep models, and zero-shot prediction {c:teng2024detecting,yu2024m6atm,song2025multimodal}, while independent benchmarks have reported substantial variation across datasets and RNA002/RNA004 chemistries {c:maestri2024benchmarking,zou2025comparative,luo2026systematic,cruciani2026newera}."""),
+    ("p", """m6Anet is an influential supervised formulation that treats each site as a bag of reads and trains a read-level encoder with site-level labels and noisy-OR aggregation {c:hendra2022detection}. This formulation matches the experimental setting in which labels are available only at the site level, but its read encoder processes each read independently: the site score does not explicitly model interactions among reads in the same bag or exploit motif-linked positional contrasts across the three current positions. Sequence-only predictors {c:zhou2016sramp,zhang2018deepm6aseq} do not use read-level current features, and comparative nanopore methods {c:pratanwanich2021identification,leger2021rna} require matched controls, so neither can directly replace this MIL setting. Here we ask whether a context-aware residual extension can improve m6Anet while retaining its compatible read evidence, and whether such an extension remains informative under external domain shift and inference-time perturbations."""),
+    ("p", """We present ContextResidualMIL and evaluate a frozen final configuration. First, the model retains the m6Anet-compatible read branch and noisy-OR anchor and adds 9-dimensional position-contrast features, motif-aware soft segmentation, a permutation-equivariant read-context Transformer, gated attention pooling, multi-statistic read summaries, and residual calibration; consistency is used only as an auxiliary training regularizer. Second, we compare against m6Anet, fixed-window MLP/CNN baselines, and a parameter-matched wide MLP under a unified five-seed protocol, and report paired bootstrap, single-factor ablation, coverage-stratified performance, Brier/ECE calibration, mechanism controls, and inference-time robustness {c:vaswani2017attention,ilse2018attention,he2016deep,tarvainen2017mean}. Third, we evaluate zero-shot HepG2 transfer and a five-seed in-domain HepG2 pilot, together with a natural-prevalence sensitivity analysis and an explicit bundled-domain-shift boundary. Fourth, the main findings are that ContextResidualMIL provides stable incremental gains on HCT116, that the read-context Transformer is the most consistent component while segmentation is directional and borderline and consistency has no measurable ensemble PR benefit, that HepG2 zero-shot transfer is unreliable while in-domain training is learnable, and that the model retains the highest absolute performance under low read depth, flank loss, and tested normalized feature noise."""),
 ]
-EQ_APP = ["ECE = Σ_{b=1}^{10} (n_b / N) |p̄_b − f_b|"]
 
+blocks += [
+    ("h1", "2 Related Work"),
+    ("h2", "2.1 Experimental m6A mapping"),
+    ("p", """Antibody-based miCLIP and its variants enabled single-nucleotide m6A and m6Am mapping {c:linder2015single}. Antibody-independent and quantitative methods such as m6ACE-seq, GLORI, DART-seq, and MAZTER-seq have reduced antibody-related bias and, in some settings, provided stoichiometry estimates {c:koh2019atlas,liu2023absolute,meyer2019dart,garcia2019deciphering}. These assays are essential for building reference methylomes, but they are independent wet-lab methods that may not be available for every cell type, chemistry, or clinical sample; their differences in resolution and label noise also affect their use as computational ground truth."""),
+    ("h2", "2.2 Nanopore-based m6A detection"),
+    ("p", """EpiNano used systematic differences in nanopore current and base-calling error profiles to detect m6A {c:liu2019accurate}; xPore and Nanocompore used comparative strategies against control samples {c:pratanwanich2021identification,leger2021rna}; and Nanom6A profiled m6A in plant xylem {c:gao2021quantitative}. m6Anet introduced a supervised MIL formulation requiring only site-level labels and became a widely used baseline {c:hendra2022detection}. More recent methods include semi-supervised learning (Xron) {c:teng2024detecting}, long-read deep learning (m6ATM) {c:yu2024m6atm}, and multimodal zero-shot prediction (ExpressRM) {c:song2025multimodal}. Benchmarking studies have compared m6A and multi-modification tools across datasets and RNA002/RNA004 chemistries {c:maestri2024benchmarking,zou2025comparative,luo2026systematic}, and recent reviews summarize the rapid development of nanopore base-calling models for RNA modification detection {c:cruciani2026newera}. Unlike m6Anet, our model explicitly models interactions among reads from the same site and learns a residual correction rather than treating each read as an independent instance. Unlike xPore and Nanocompore {c:pratanwanich2021identification,leger2021rna}, ContextResidualMIL is trained with site-level labels and does not require a matched unmodified control at inference."""),
+    ("h2", "2.3 Sequence-based predictors"),
+    ("p", """SRAMP and DeepM6ASeq predict m6A sites from sequence-derived features using classical machine learning and deep learning, respectively {c:zhou2016sramp,zhang2018deepm6aseq}. These methods are fast and applicable to any transcript with a reference sequence, but they do not observe read-level current signals and cannot distinguish modified from unmodified molecules at the same genomic site. ContextResidualMIL operates on read-level signal features and is complementary to sequence-only predictors."""),
+    ("h2", "2.4 MIL, attention, and residual learning"),
+    ("p", """Multiple-instance learning provides a natural framework when labels are available for bags but not for individual instances {c:carbonneau2018multiple}. Attention-based MIL learns interpretable instance weights and has been widely adopted in computational pathology and related domains {c:ilse2018attention}. The Transformer architecture {c:vaswani2017attention} enables each read token to attend to other reads in its site bag, while residual learning {c:he2016deep} motivates our additive logit correction. We use a gated attention pooling layer and a residual calibration head, and regularize predictions across two random read views following consistency-regularization ideas {c:tarvainen2017mean}."""),
+    ("h2", "2.5 Calibration and domain generalization"),
+    ("p", """Modern neural networks are often poorly calibrated, and Brier score and expected calibration error (ECE) are standard tools for quantifying reliability {c:guo2017calibration}. Cross-cell-line and cross-assay evaluation is a domain-generalization problem {c:zhou2022domain}; for m6A detection, differences in cell line, sequencing run, library preparation, and label source can all contribute to distribution shift. We therefore evaluate in-distribution performance, external behavior, and inference-time perturbations rather than interpreting a single held-out split as evidence of generalization."""),
+]
+blocks += [
+    ("h1", "3 Methods"),
+    ("h2", "3.1 Overview"),
+    ("p", """ContextResidualMIL operates on a site bag containing up to R = 20 reads. Each read is represented by a 9-dimensional feature vector x_i ∈ R^9 (three current positions---left, center, and right---each summarized by mean, standard deviation, and dwell time) and a three-position motif identifier k_i. We further compute a 9-dimensional position-contrast vector c_i for each read, consisting of the center−left, center−right, and left−right differences for the three current statistics. c_i and x_i enter the Transformer token, and the bag mean and standard deviation of c_i enter the residual calibration MLP. A site label y ∈ {0,1} is available, but the modification status of individual reads is unknown. The model produces a site-level probability p̂ by combining an m6Anet-compatible base branch with context-aware read representations, gated attention pooling, and a residual calibration head (Figure 1). Table 1 summarizes the notation."""),
+    ("figure", "Figure_1_architecture.png", "Figure 1. Overview of ContextResidualMIL. A site bag of 20 direct RNA reads (9 normalized features per read: three positions × three statistics) enters an m6Anet-compatible read branch, a motif-aware three-position soft-segmentation branch, and a 9-dimensional position-contrast branch (center−left, center−right, and left−right). The three branches feed a permutation-equivariant read-context Transformer; gated attention pooling, multi-statistic read summaries, the segmentation summary, and the bag mean/std of the position-contrast features are combined with the base noisy-OR site logit in a residual calibration MLP. The final site logit is the base site logit plus a residual Δ; consistency is used only as an auxiliary training regularizer and is not part of the inference path."),
+    ("table", "Table 1. Notation used in the Methods.", ["Symbol", "Definition"], [
+        [r"$B = \{(x_i, k_i)\}_{i=1}^{R}$", "Site bag containing R reads"],
+        [r"$x_i \in R^9$", "9-dimensional normalized current features of read i"],
+        [r"$c_i \in R^9$", "9-dimensional position-contrast features of read i"],
+        [r"$k_i \in \{1,\ldots,66\}^3$", "Motif identifiers at the three positions"],
+        [r"$y \in \{0,1\}$", "Site-level label"],
+        [r"$z_i^{\mathrm{base}}$", "Base read logit"],
+        [r"$z^{\mathrm{base}}$", "Base site logit after noisy-OR pooling"],
+        [r"$\alpha_{i,p}$", "Soft-segmentation weight of read i at position p"],
+        [r"$z_i^{\mathrm{seg}}$", "Segmentation read logit"],
+        [r"$t_i$", "Read-context token"],
+        [r"$z_i^{\mathrm{ctx}}$", "Context read logit"],
+        [r"$a_i$", "Gated attention weight of read i"],
+        [r"$\psi(\cdot)$", "Order-statistic summary of a read-logit vector"],
+        [r"$\Delta$", "Site-level residual correction"],
+        [r"$\hat{p}$", "Final site probability"],
+        [r"$\lambda_{\mathrm{seg}}, \lambda_{\mathrm{cons}}, \lambda_{\mathrm{reg}}$", "Loss weights"],
+    ], 8.5, [5.0, 11.5]),
+    ("h2", "3.2 m6Anet-compatible read branch"),
+    ("p", """The base branch follows the input and read-encoding conventions of m6Anet {c:hendra2022detection}. A learnable motif embedding maps the motif identifier at the center position to a 2-dimensional vector. This embedding is concatenated with the 9-dimensional read features and passed through a two-layer MLP with 150 and 32 hidden units, batch normalization after the first layer, and ReLU activations. The resulting base read logit z_i^base is converted to a read probability p_i^base = σ(z_i^base) and aggregated by noisy-OR:"""),
+    ("eq", r"\hat{p}^{\mathrm{base}} = 1 - \prod_{i=1}^{R}\left(1 - p_i^{\mathrm{base}}\right), \quad z^{\mathrm{base}} = \operatorname{logit}\left(\hat{p}^{\mathrm{base}}\right)"),
+    ("p", """The base branch supplies both a read-level evidence representation and a site-level anchor. In the final configuration, it is trained end-to-end from random initialization rather than loaded from a pretrained m6Anet checkpoint; the residual calibration head is initialized to zero, so the initial final site logit equals z^base. We therefore treat the base branch as an m6Anet-compatible architectural prior, not as a frozen pretrained model."""),
+    ("h2", "3.3 Motif-aware three-position soft segmentation"),
+    ("p", """Each read contains current statistics at three positions (left, center, and right). For position p ∈ {1,2,3}, we concatenate the corresponding 3-dimensional feature vector with the motif embedding of the center-position k-mer and encode the pair with a shared position encoder:"""),
+    ("eq", r"h_{i,p} = \mathrm{MLP}_{\mathrm{pos}}\left([x_{i,p}; e_{k_i}]\right) + u_p"),
+    ("p", """where e_{k_i} ∈ R^8, the position encoder contains two 32-dimensional layers with LayerNorm and GELU activations, and u_p is a learnable position embedding. A position score followed by a softmax produces interpretable weights over the three positions:"""),
+    ("eq", r"\alpha_{i,p} = \frac{\exp\left(w_{\mathrm{pos}}^{T} h_{i,p}\right)}{\sum_{q=1}^{3}\exp\left(w_{\mathrm{pos}}^{T} h_{i,q}\right)}, \quad s_i = \sum_{p=1}^{3}\alpha_{i,p} h_{i,p}"),
+    ("p", """A linear head maps s_i to a segmentation read logit z_i^seg, which is aggregated by noisy-OR to a segmentation site logit z^seg. The segmentation branch is regularized by an auxiliary site-level binary cross-entropy loss with weight λ_seg = 0.1."""),
+    ("h2", "3.4 Read-context Transformer"),
+    ("p", """The read-context Transformer operates on a set of read tokens and is permutation-equivariant with respect to read order. For each read i, the token input concatenates the normalized features x_i; bag-relative features (x_i standardized by the bag mean and standard deviation); the 9-dimensional position contrast c_i; the base hidden vector h_i^base; the base read logit z_i^base; the bag-relative base logit; the segmentation representation s_i, segmentation read logit z_i^seg, and position weights α_i (when segmentation is enabled); and the flattened motif embedding e_{k_i}. A linear projection with LayerNorm, GELU, and dropout maps this vector to a 96-dimensional token. We use one Transformer encoder layer with four attention heads, a 192-dimensional feed-forward network, GELU activation, pre-normalization, and dropout 0.15 {c:vaswani2017attention}. The context read logit is a residual update of the base read logit:"""),
+    ("eq", r"z_i^{\mathrm{ctx}} = z_i^{\mathrm{base}} + s \cdot g_{\mathrm{ctx}}(\tilde{t}_i)"),
+    ("p", """where t̃_i is the Transformer output for read i, g_ctx is a two-layer head, and s is a learnable scalar initialized to 1. Context read probabilities are aggregated by noisy-OR to obtain z^ctx."""),
+    ("h2", "3.5 Gated attention pooling, multi-statistic summaries, and residual calibration"),
+    ("p", """To summarize the bag without assuming read order, we compute gated attention weights over read tokens:"""),
+    ("eq", r"g_i = \sigma(W_g \tilde{t}_i), \quad e_i = w_a^{T}\left(\mathrm{LayerNorm}(W_s \tilde{t}_i) \odot g_i\right), \quad a_i = \frac{\exp(e_i)}{\sum_{j=1}^{R}\exp(e_j)}"),
+    ("p", """The attention-weighted bag representation is b = Σ_i a_i t̃_i, and the attention site logit z^attn is computed from b using the same scoring head. Each read-logit vector z is summarized by a permutation-invariant statistic vector:"""),
+    ("eq", r"\psi(z) = \left[\mathrm{mean}, \mathrm{std}, \max, \min, q_{25}, q_{50}, q_{75}, \mathrm{top}_1, \mathrm{top}_2, \mathrm{top}_3, \mathrm{top}_5, \mathrm{top}_{10}, \mathrm{top}_R, f_{>-2}, f_{>-1}, f_{>0}, f_{>1}\right]"),
+    ("p", """where top_k is the mean of the largest k values and f>t is the fraction of reads with logit greater than t. We compute ψ(·) for the base, context, and segmentation read logits. The final site feature vector concatenates b; the three summary vectors; z^base, z^ctx, z^attn, and z^seg; base and context site probabilities; the mean and standard deviation of base read logits; the bag mean and standard deviation of c_i (9 dimensions each); and the flattened motif embedding. A residual multilayer perceptron (128 and 64 hidden units, LayerNorm, GELU, and dropout) maps this vector to a scalar residual Δ. The final site logit and probability are:"""),
+    ("eq", r"z = z^{\mathrm{base}} + \Delta, \quad \hat{p} = \sigma(z)"),
+    ("p", """The last linear layer of the residual MLP is initialized to zero, so the model starts from the base site logit and learns context-dependent corrections. A small L2 penalty on Δ is added to suppress unnecessary residual shifts."""),
+    ("h2", "3.6 Training objective and implementation"),
+    ("p", """Each training batch contains two independently sampled 20-read views per site. Let L_view be the mean binary cross-entropy over read views and L_ens the binary cross-entropy of the logit of the mean view probability. The total objective is:"""),
+    ("eq", r"\mathcal{L} = 0.5\left(\mathcal{L}_{\mathrm{view}} + \mathcal{L}_{\mathrm{ens}}\right) + \lambda_{\mathrm{cons}}\mathrm{MSE}\left(\hat{p}^{(1)}, \hat{p}^{(2)}\right) + \lambda_{\mathrm{seg}}\mathcal{L}_{\mathrm{seg}} + \lambda_{\mathrm{reg}}\|\Delta\|_2^2"),
+    ("p", """where p̂^(1) and p̂^(2) are the site probabilities of the two views, L_seg is the auxiliary segmentation loss, and λ_cons = 0.05, λ_seg = 0.1, and λ_reg = 10⁻⁴. We trained with AdamW (learning rate 10⁻³, weight decay 10⁻⁴) for five epochs, a batch size of 512, balanced sampling, and a fixed 20-read bag size. Model selection used validation PR AUC, and the F1-optimal threshold was selected on the validation set over a 0.05–0.95 grid. The final model used hidden dimension 96, one four-head Transformer layer, dropout 0.15, and five training seeds (42–46); all branches were trained end-to-end from random initialization without loading m6Anet pretrained weights. Consistency was retained only as an auxiliary training regularizer, not as a core performance module. Appendix Table A1 summarizes the training settings."""),
+]
+blocks += [
+    ("h1", "4 Results"),
+    ("h2", "4.1 Data and preprocessing"),
+    ("p", """The main training and evaluation data were derived from the HCT116 full labelled m6Anet dataset generated from SG-NEx HCT116 direct RNA sequencing {c:hendra2022detection,chen2025systematic}. We retained sites with at least 20 reads and used the provided train/validation/test split: 84,259 training sites (3,887 positives), 21,433 validation sites (969 positives), and 17,559 test sites (734 positives). Each site was represented by up to 20 reads with 9 normalized m6Anet features (three positions × mean, standard deviation, and dwell time), normalized using the m6Anet normalization factors. We audited the split: transcript and exact-site overlaps among train/validation/test were zero, duplicate site keys within a split were zero, and counts for n_reads ≥ 20 matched the original labelled table."""),
+    ("p", """External evaluation used SG-NEx HepG2 direct RNA replicate 6 run 1 data preprocessed with m6Anet {c:chen2025systematic}. External labels were obtained from the m6A-Atlas human base-site table {c:tang2021m6aatlas,liang2024m6aatlas2}. We lifted hg19 coordinates to hg38 and mapped them to transcript coordinates using the hg38 GTF; the primary label source was GSE121942 Control, a HepG2 miCLIP experiment {c:huang2019histone}. Under n_reads ≥ 20, we obtained 686 positive transcript-site pairs. For each positive site, five negative sites were matched by center 5-mer and read-count bin, yielding 4,116 matched external sites (686 positives and 3,430 negatives)."""),
+    ("p", """To test whether the model can learn from target-domain labels, we constructed a transcript-disjoint HepG2 in-domain pilot with five training seeds (42–46). The pilot contained 2,880 training sites (480 positives), 618 validation sites (103 positives), and 618 test sites (103 positives), with five matched negatives per positive. Both ContextResidualMIL and m6Anet were trained for ten epochs on seeds 42–46; each model was evaluated with five independent 20-read views, and the 5-model × 5-view ensemble was summarized over three evaluation view seeds (42, 123, and 2024). Because the test set has only 103 positives and HepG2 changes cell line, sequencing run, and label assay, we interpret this analysis as a systematic but sample-limited generalization analysis."""),
+    ("h2", "4.2 Baselines and evaluation protocol"),
+    ("p", """We compared ContextResidualMIL with four baselines. The first was the official m6Anet implementation (version 1.1.1), using the avg_loss checkpoint from a 50-epoch reproduction {c:hendra2022detection}. The other three were fixed-window MIL baselines trained on the same 9-dimensional read features: an MLP with 64 and 32 hidden units, a one-dimensional CNN with two convolutional layers, average and max pooling, and a linear head, and a wide MLP with hidden dimension 522. The wide MLP has 141,985 parameters versus 144,855 for ContextResidualMIL and was included to test whether the gain could be explained by parameter count. All three fixed-window baselines aggregated read probabilities with noisy-OR and were trained for five epochs with the same five seeds, data split, and evaluation views."""),
+    ("p", """For five-seed methods, we trained seeds 42–46. Each checkpoint was evaluated with five independent random 20-read views; ensemble probabilities were averaged over five checkpoints and five views. We report mean ± standard deviation across five training seeds for single-model metrics and across three evaluation view seeds (42, 123, and 2024) for ensemble metrics. The m6Anet reference has one model and five views and was evaluated with the same three view seeds. Thresholded metrics (precision, recall, F1, and MCC) used the validation-selected threshold. The primary endpoint was the five-model, five-view ensemble PR AUC; single-model metrics expose training-seed variability. We report AUROC, average precision (PR AUC), precision, recall, F1, and MCC. For the main comparison we performed a paired bootstrap over 1,000 resamples of the test sites using seed-42 ensemble predictions, reporting the mean difference, 95% percentile confidence interval, and the fraction of resamples with a positive difference."""),
+    ("h2", "4.3 Main results"),
+    ("p", """Table 2 and Figure 2 report the main comparison. ContextResidualMIL achieved the best ensemble performance on the primary endpoint. Its ensemble ROC AUC was 0.9390 ± 0.0010 and PR AUC was 0.5369 ± 0.0022, compared with 0.9198 ± 0.0007 and 0.4833 ± 0.0040 for m6Anet, corresponding to absolute improvements of 0.0192 in ROC AUC and 0.0536 in PR AUC (a relative PR AUC improvement of approximately 11.1%). The parameter-matched wide MLP achieved ensemble ROC/PR 0.8627 ± 0.0018 / 0.3437 ± 0.0036, while the fixed-window MLP and CNN achieved 0.8251 / 0.3032 and 0.8385 / 0.2935. Because the wide MLP has comparable parameter count but substantially lower performance, the gain cannot be attributed simply to read-encoder capacity."""),
+    ("p", """The paired bootstrap separated mean differences from single-view sampling uncertainty. The seed-42 ContextResidualMIL ensemble differed from the m6Anet reference by +0.0187 in ROC AUC (95% CI +0.0132 to +0.0243) and +0.0547 in PR AUC (95% CI +0.0382 to +0.0719), with positive differences in 1.000 of resamples for both metrics. Thresholded metrics were consistent: ensemble precision, recall, F1, and MCC were 0.5763 ± 0.0235, 0.5341 ± 0.0381, 0.5532 ± 0.0089, and 0.5355 ± 0.0074 for ContextResidualMIL, compared with 0.5054 ± 0.0157, 0.5309 ± 0.0097, 0.5177 ± 0.0054, and 0.4963 ± 0.0059 for m6Anet (Appendix Table A2). Thus the main comparison is supported by both threshold-free ranking metrics and validation-thresholded classification metrics; the next section examines the independent contribution of each added component."""),
+    ("table", "Table 2. Main results on the held-out HCT116 test set (17,559 sites; 734 positives). ROC AUC and PR AUC are shown for single models and five-model ensembles, together with ensemble F1 and MCC at validation-selected thresholds. Values are mean ± s.d. Single-model values for five-seed methods are across five training seeds; m6Anet single/ensemble values and all ensemble values are across three evaluation view seeds.", ["Method", "Single ROC ↑", "Single PR ↑", "Ensemble ROC ↑", "Ensemble PR ↑", "Ensemble F1 ↑", "Ensemble MCC ↑"], [
+        ["m6Anet", "0.9198 ± 0.0007", "0.4833 ± 0.0040", "0.9198 ± 0.0007", "0.4833 ± 0.0040", "0.5177 ± 0.0054", "0.4963 ± 0.0059"],
+        ["Fixed-window MLP MIL", "0.8257 ± 0.0050", "0.3000 ± 0.0087", "0.8251 ± 0.0010", "0.3032 ± 0.0030", "0.3659 ± 0.0078", "0.3411 ± 0.0045"],
+        ["Fixed-window CNN MIL", "0.8382 ± 0.0008", "0.2909 ± 0.0049", "0.8385 ± 0.0014", "0.2935 ± 0.0041", "0.3548 ± 0.0042", "0.3259 ± 0.0041"],
+        ["Wide MLP MIL (parameter-matched)", "0.8614 ± 0.0024", "0.3384 ± 0.0074", "0.8627 ± 0.0018", "0.3437 ± 0.0036", "0.3842 ± 0.0091", "0.3601 ± 0.0072"],
+        ["ContextResidualMIL", "0.9322 ± 0.0011", "0.5204 ± 0.0086", "0.9390 ± 0.0010", "0.5369 ± 0.0022", "0.5532 ± 0.0089", "0.5355 ± 0.0074"],
+    ], 8.0, [3.8, 2.4, 2.4, 2.5, 2.5, 2.5, 2.5]),
+    ("figure", "Figure_2_main_performance.png", "Figure 2. Main performance comparison on the HCT116 test set. a, ROC curves; b, precision–recall curves for m6Anet, fixed-window MLP and CNN MIL baselines, the parameter-matched wide MLP baseline, and ContextResidualMIL. Curves show the evaluation-view-seed-42 ensemble; AUROC and average precision are shown in each panel. c, Ensemble F1 and MCC at validation-selected thresholds, shown as mean ± s.d. across three evaluation view seeds (42, 123, and 2024). The dashed line in b marks the positive prevalence (4.2%). ContextResidualMIL and the fixed-window baselines use five-seed ensembles; m6Anet is the one-model, five-view reference."),
+    ("h2", "4.4 Ablation study"),
+    ("p", """To test the independent contribution of each component, we removed one component at a time while keeping the data split, training budget, seeds, and evaluation protocol fixed. Table 3 and Figure 3 summarize the final ablation. Removing the read-context Transformer reduced ensemble PR AUC from 0.5369 to 0.5291, a change of −0.0079 (95% bootstrap CI −0.0158 to −0.0016; positive fraction 0.007); this was the only ablation whose confidence interval excluded zero. Removing the segmentation branch reduced ensemble PR AUC to 0.5305, a change of −0.0064 (95% CI −0.0130 to +0.0004; positive fraction 0.030); the point estimate was negative but the interval included zero, so this is directional and borderline evidence. Removing the consistency term reduced ensemble PR AUC to 0.5369, a change of −0.00003 (rounded to −0.0000 in the table; 95% CI −0.0013 to +0.0010; positive fraction 0.408), indicating no measurable ensemble PR benefit."""),
+    ("p", """These results revise the simple narrative that all three modules consistently contribute to performance. The current data support a robust contribution of the read-context Transformer; the independent gain of segmentation is small and may be partly captured by the base branch and motif context, and a borderline confidence interval cannot be interpreted as conclusive evidence. Consistency is better described as a training stabilizer than as a performance module. We retained consistency in the final configuration because its effect on ensemble PR AUC is negligible and does not change the main conclusions; any claim of a consistency performance benefit exceeds the current evidence."""),
+    ("table", "Table 3. Single-factor ablation on the HCT116 test set. ΔEns PR is the difference in ensemble PR AUC between the ablated model and the full model (variant − full), calculated from unrounded means; −0.0000 denotes an absolute value below 0.00005. The 95% CI and positive fraction come from 1,000 paired bootstrap resamples of seed-42 ensemble predictions.", ["Variant", "Single ROC ↑", "Single PR ↑", "Ensemble ROC ↑", "Ensemble PR ↑", "ΔEns PR", "95% CI"], [
+        ["ContextResidualMIL (full)", "0.9322 ± 0.0011", "0.5204 ± 0.0086", "0.9390 ± 0.0010", "0.5369 ± 0.0022", "0.0000", "—"],
+        ["w/o segmentation", "0.9314 ± 0.0035", "0.5156 ± 0.0080", "0.9390 ± 0.0004", "0.5305 ± 0.0034", "−0.0064", "[−0.0130, +0.0004]"],
+        ["w/o Transformer", "0.9306 ± 0.0029", "0.5187 ± 0.0084", "0.9355 ± 0.0010", "0.5291 ± 0.0034", "−0.0079", "[−0.0158, −0.0016]"],
+        ["w/o consistency", "0.9317 ± 0.0015", "0.5193 ± 0.0079", "0.9386 ± 0.0011", "0.5369 ± 0.0025", "−0.0000", "[−0.0013, +0.0010]"],
+    ], 8.0, [4.2, 2.6, 2.6, 2.7, 2.7, 2.2, 3.0]),
+    ("figure", "Figure_3_ablation.png", "Figure 3. Ablation analysis. a, Paired difference in ensemble PR AUC between each ablated model and the full ContextResidualMIL model across three evaluation view seeds (42, 123, and 2024); each point is one seed and the vertical bar is the mean. b, Mean difference in ensemble PR AUC with 95% confidence intervals from 1,000 paired bootstrap resamples of seed-42 test predictions. Values are in percentage points of PR AUC (ablation − full); the dashed line marks zero. The Transformer confidence interval excludes zero, the segmentation interval crosses zero, and consistency is close to zero."),
+    ("h2", "4.5 Coverage-stratified performance and calibration"),
+    ("p", """Because sequencing depth varies widely across sites, we stratified the test set by available read count into 20–49, 50–99, 100–199, and 200+ reads. Appendix Table A3 and Figure 4 show that ContextResidualMIL had higher PR AUC than m6Anet in all four coverage strata (0.5604 vs 0.5163, 0.5245 vs 0.4589, 0.5821 vs 0.5019, and 0.5586 vs 0.5024, respectively), and higher ROC AUC in every stratum. The PR AUC improvement was +0.0441 in the lowest coverage stratum and +0.0562 to +0.0802 in the larger strata. The improvement is therefore not restricted to sites with unusually high read depth. However, coverage strata are defined by the total reads available per site, while the model still receives 20 reads; this analysis is not equivalent to a low-read degradation test, which we evaluate separately in Section 4.7 and Appendix C."""),
+    ("p", """We also evaluated probability calibration on seed-42 ensemble predictions using 10 equal-width bins. All methods were overconfident, but ContextResidualMIL had the lowest Brier score and ECE (Brier 0.0709, ECE 0.1396), compared with 0.0813 / 0.1666 for m6Anet, 0.1292 / 0.2728 for fixed-window MLP, 0.1310 / 0.2879 for fixed-window CNN, and 0.1287 / 0.2795 for parameter-matched wide MLP. The reliability diagram in Figure 4c shows that all methods deviated from the diagonal; ContextResidualMIL improved overall Brier score and ECE relative to m6Anet and fixed-window baselines but was not perfectly calibrated. Calibration results should be interpreted as relative improvement, not as sufficient evidence of reliable probabilities."""),
+    ("figure", "Figure_4_coverage_calibration.png", "Figure 4. Coverage-stratified performance and calibration. a, ROC AUC; b, PR AUC for ContextResidualMIL and m6Anet across read-coverage strata (20–49, 50–99, 100–199, and 200+ reads; 7,783, 5,375, 2,481, and 1,920 sites, respectively). Dots show the seed-42 ensemble and numbers at right show the difference (ContextResidualMIL − m6Anet); axes are zoomed to the displayed ranges. c, Reliability diagram (10 probability bins) for five methods; the dashed diagonal indicates perfect calibration. d, Brier score and expected calibration error (ECE) for the seed-42 ensemble of each method."),
+]
+blocks += [
+    ("h2", "4.6 HepG2 systematic generalization analysis"),
+    ("p", """To test behavior outside the HCT116 training distribution, we evaluated HCT116-trained models on the HepG2 external matched set and the HepG2 pilot test set (Figure 5; Appendix Table A4). On the full HepG2 external matched set (4,116 sites; 686 positives), both models were near chance: ContextResidualMIL achieved ROC AUC 0.5418 ± 0.0009 and PR AUC 0.1819 ± 0.0005, compared with 0.5310 ± 0.0021 and 0.1807 ± 0.0007 for m6Anet. The paired bootstrap differences were +0.0016 in PR AUC (95% CI −0.0042 to +0.0072) and +0.0115 in ROC AUC (95% CI −0.0014 to +0.0249); both intervals crossed zero. At a positive prevalence of 16.7%, where PR AUC is close to the prevalence baseline, these results show that HCT116-trained models do not provide reliable zero-shot prediction on HepG2."""),
+    ("p", """To separate zero-shot domain shift from learnability in the new data, we retrained and evaluated both models on the five-seed HepG2 in-domain pilot. On the same test set (618 sites; 103 positives), the HCT116-trained zero-shot models remained near chance: ContextResidualMIL achieved ROC AUC 0.5521 ± 0.0055 and PR AUC 0.1890 ± 0.0044, compared with 0.5324 ± 0.0007 and 0.1799 ± 0.0009 for m6Anet. After in-domain training, ContextResidualMIL improved to ROC AUC 0.6768 ± 0.0023, PR AUC 0.3141 ± 0.0021, F1 0.3440 ± 0.0186, and MCC 0.1796 ± 0.0224; m6Anet achieved ROC AUC 0.5628 ± 0.0046, PR AUC 0.1967 ± 0.0049, F1 0.2964 ± 0.0030, and MCC 0.0724 ± 0.0107. The ensemble mean difference between ContextResidualMIL and m6Anet was +0.1140 in ROC AUC and +0.1174 in PR AUC; the seed-42 paired bootstrap differences were +0.1229 in ROC AUC (95% CI +0.0603 to +0.1904) and +0.1184 in PR AUC (95% CI +0.0414 to +0.2039). The in-domain minus zero-shot gap was +0.1247 ROC AUC and +0.1251 PR AUC for ContextResidualMIL, compared with +0.0304 and +0.0168 for m6Anet; ContextResidualMIL also outperformed m6Anet in all four coverage strata."""),
+    ("p", """Baseline training stability required a separate check. Two of the five HepG2 m6Anet seeds did not satisfy the prespecified convergence screen within the fixed budget (validation loss < 2.0 and validation ROC AUC > 0.5). Even when only the remaining three converged seeds (42, 44, and 45) were retained, their ensemble ROC/PR was 0.5552 / 0.1887, still well below the 0.6768 / 0.3141 of ContextResidualMIL, indicating that the difference cannot be attributed solely to underfit baseline seeds. To examine sensitivity to label background, we further evaluated a natural-prevalence set containing 36,172 sites (103 positives and 36,069 negative-background sites; positive prevalence 0.2848%). Under zero-shot evaluation, ContextResidualMIL achieved ROC/PR 0.4931 / 0.0028, compared with 0.4663 / 0.0026 for m6Anet; under in-domain training, ContextResidualMIL achieved 0.6804 / 0.0084, compared with 0.5522 / 0.0036 for m6Anet (ΔPR +0.0052, 95% CI +0.0012 to +0.0112; ΔROC +0.1282, 95% CI +0.0622 to +0.1942). Because negative-background sites are not experimentally validated negatives and F1/MCC thresholds are unstable at 0.28% prevalence, this analysis is a label-noise sensitivity analysis rather than a replacement for the matched design. Together, these results turn HepG2 from a single negative result into a systematic generalization analysis: zero-shot failure mainly reflects the bundled cell-line, sequencing-run, and label-assay shift, while in-domain training shows that ContextResidualMIL can learn more effectively from limited HepG2 data; the 618 test sites and 103 positives still limit the scope of this conclusion."""),
+    ("figure", "Figure_5_external_validation.png", "Figure 5. HepG2 systematic generalization analysis. a, ROC curves for ContextResidualMIL and m6Anet on the HepG2 external matched set (4,116 sites; 686 positives) using HCT116-trained models; in-panel values give AUROC and average precision. b, ROC curves on the HepG2 five-seed pilot test set (618 sites; 103 positives) for zero-shot HCT116-trained models (dashed) and in-domain HepG2 models (solid); color denotes method. c, ROC AUC; d, PR AUC across the HCT116 internal test set, HepG2 external matched zero-shot set, and HepG2 pilot under zero-shot and in-domain settings. Bars show mean ± s.d. across three evaluation view seeds (42, 123, and 2024); in-domain models were trained with five seeds for each method."),
+    ("h2", "4.7 Mechanism controls and inference-time robustness"),
+    ("p", """We first used mechanism controls to test whether the model depends on the expected input structure. With the five final checkpoints and seed-42 view held fixed, reversing the read order left the output nearly unchanged (ΔROC = 0, ΔPR ≈ 0, and a maximum absolute probability difference of about 3×10⁻⁷), confirming permutation equivariance of the read-context model. As negative controls, rotating the position blocks reduced ROC/PR to 0.8070 / 0.1561 (ΔPR −0.3596, ΔROC −0.1206), and zeroing the k-mer IDs reduced ROC/PR to 0.7886 / 0.2008 (ΔPR −0.3150, ΔROC −0.1390). These results show that the model uses position alignment and motif information rather than read order; they are mechanism sanity checks, not evidence of noise robustness."""),
+    ("p", """Inference-time robustness was evaluated on the frozen HCT116 test set (17,559 sites; 734 positives) with perturbations applied only to model inputs and no retraining or fine-tuning; metrics were threshold-free ROC/PR AUC, reported as mean ± s.d. across three evaluation view seeds (42, 123, and 2024). ContextResidualMIL and the wide MLP used five-seed ensembles, whereas m6Anet used the one-model, five-view reference; the clean condition matched the main table exactly (difference 0). Under read subsampling, ContextResidualMIL PR AUC decreased from 0.5369 at 20 reads to 0.5311 at 10 reads and 0.4999 at 5 reads, while ROC AUC decreased from 0.9390 to 0.9359 and 0.9236; even at 5 reads, its ROC/PR (0.9236 / 0.4999) remained above the 20-read m6Anet reference (0.9198 / 0.4833) and the wide MLP (0.8627 / 0.3437). Under Gaussian feature noise, ContextResidualMIL PR AUC was 0.5369 / 0.5363 / 0.5360 and ROC AUC was 0.9390 / 0.9386 / 0.9380 at σ = 0.05 / 0.10 / 0.20, showing little sensitivity over the tested normalized-noise range. Under flank dropout, PR AUC was 0.5333 / 0.5208 / 0.4995 and ROC AUC was 0.9377 / 0.9341 / 0.9255 at p = 0.10 / 0.25 / 0.50; at 50% flank dropout it remained above m6Anet (0.4501) and the wide MLP (0.3328). ContextResidualMIL retained the highest absolute performance at every perturbation level. However, its relative decrease was not always smaller than that of m6Anet: at 5 reads, ΔPR was −0.0370 for ContextResidualMIL versus −0.0281 for m6Anet. We therefore restrict the robustness claim to preservation of the highest absolute performance, not to uniformly smaller relative degradation. Full results are in Appendix C, Supplementary Figure S1, and Table A5."""),
+    ("h2", "4.8 Evidence summary"),
+    ("p", """Overall, the in-distribution results support a limited but stable conclusion: ContextResidualMIL achieved higher ensemble ROC/PR than m6Anet, fixed-window MLP/CNN baselines, and the parameter-matched wide MLP; paired bootstrap confidence intervals excluded zero; single-factor ablation mainly supported the read-context Transformer, with segmentation providing directional but borderline evidence and consistency acting only as an auxiliary regularizer; every coverage stratum had higher performance than m6Anet, and Brier/ECE were lower although calibration was still imperfect. Mechanism controls showed that the model used position structure and motifs, and inference-time robustness showed that it retained the highest absolute performance under low read depth and flank loss, without uniformly smaller relative degradation. HepG2 zero-shot transfer was near chance, while five-seed in-domain training produced larger gains for ContextResidualMIL than for m6Anet; because HepG2 simultaneously changes cell line, sequencing run, and label assay, this is evidence of systematic generalization under a bundled domain shift, not a substitute for a controlled cross-chemistry test."""),
+]
 
-def match_brace(s: str, open_idx: int) -> int:
-    depth = 0
-    for i in range(open_idx, len(s)):
-        if s[i] == "{" and (i == 0 or s[i - 1] != "\\"):
-            depth += 1
-        elif s[i] == "}" and (i == 0 or s[i - 1] != "\\"):
-            depth -= 1
-            if depth == 0:
-                return i
-    return -1
+blocks += [
+    ("h1", "5 Discussion and Limitations"),
+    ("p", """The main finding is that read-read context within a site bag provides complementary information to independent read scoring, but the improvement is incremental rather than a replacement for m6Anet-style evidence. ContextResidualMIL retains read-level evidence through the base branch, while segmentation, Transformer, and attention layers allow the model to reweight reads and correct the site logit. Single-factor ablation supports this interpretation: removing the read-context Transformer changed ensemble PR AUC by −0.0079 with a confidence interval excluding zero; removing segmentation changed it by −0.0064 with an interval crossing zero, which is only directional evidence; and removing consistency changed it negligibly. Coverage-stratified results show that the improvement is not confined to sites with unusually high read depth, and calibration analysis shows relative improvements in Brier score and ECE over m6Anet and fixed-window baselines, although all methods remained overconfident. These findings are consistent with the broader recognition that multiple-instance models can benefit from instance-interaction modeling when bag-level labels are noisy and heterogeneous {c:carbonneau2018multiple,ilse2018attention}."""),
+    ("p", """The absolute effect size is modest: the ensemble ROC AUC gain over m6Anet was 0.0192 and the PR AUC gain was 0.0536. Because m6Anet is already a strong baseline, the present results should be read as a stable but incremental improvement from context-aware residual modeling rather than a replacement for m6Anet-style read evidence. The parameter-matched wide MLP was substantially lower than ContextResidualMIL, showing that the gain cannot be explained by parameter count alone; however, the wide MLP was still higher than the smaller fixed-window MLP/CNN baselines, suggesting that read-encoder capacity also contributes. All methods remained overconfident, so the Brier and ECE improvements are relative rather than absolute {c:guo2017calibration}. Prospective experimental validation, larger external cohorts, and calibration-aware training are natural next steps."""),
+    ("p", """External evaluation reveals a more fundamental limitation. HepG2 zero-shot performance was near chance; although the five-seed in-domain analysis shows that ContextResidualMIL adapts better to the target domain, the test set contains only 618 sites and 103 positives. HepG2 also changes multiple factors simultaneously: cell line, sequencing run, and label assay (miCLIP-derived sites differ from the HCT116 training labels). It therefore measures behavior under a bundled domain shift rather than a pure cross-chemistry effect {c:zhou2022domain}. Negative-background sites in the natural-prevalence analysis are not experimentally validated negatives and provide only a label-noise sensitivity analysis. A further limitation is public data availability: in our survey, we did not find directly compatible processed read-level m6Anet features for a controlled cross-chemistry comparison involving RNA004, m6ACE-seq, or miCLIP. Recent benchmarks and zero-shot studies likewise identify cross-chemistry and cross-context evaluation as open challenges {c:song2025multimodal,zou2025comparative,luo2026systematic,cruciani2026newera}."""),
+    ("p", """We summarize four limitations. First, all main training and test results come from one cell line and one data split; five-seed and bootstrap analyses quantify training and sampling variability but cannot replace multi-cohort validation. Second, the model operates on processed 9-dimensional m6Anet-style features rather than raw current signals or eventalign alignments; raw-signal models may capture information lost during feature extraction. Third, training labels are site-level, and noisy-OR pooling assumes that a site is modified if at least one read is modified; label noise, alternative splicing isoforms, or heterogeneous read populations may violate this assumption. Fourth, the HepG2 in-domain analysis was extended to five training seeds, but the test set still contains only 618 sites and 103 positives and changes both cell line and label assay; no controlled cross-chemistry experiment on large matched processed data was available. Inference-time robustness has similar boundaries: read subsampling, Gaussian noise, and flank dropout approximate real sequencing degradation but do not cover all potential signal loss, base-calling errors, and batch effects; at 5 reads or 50% flank dropout, performance decreased and the relative decrease was not always smaller than that of the baselines. Addressing these limitations requires larger multi-cell-line datasets, raw-signal representations, and domain-adaptation or zero-shot strategies {c:song2025multimodal,zhou2022domain}."""),
+    ("p", """At the model level, we also tried training-time feature noise/flank augmentation and 40-read training, but neither exceeded the final configuration on the independent test set, so they were not included in the final model. This does not imply that inference-time perturbation is unimportant; rather, improvement likely requires independent data or raw-signal representations. The value of the frozen final configuration is that it retains m6Anet-compatible evidence while providing a reproducible, context-aware residual refinement whose gains, boundaries, and failure modes can all be traced to the same frozen artifacts."""),
+    ("h1", "6 Conclusions"),
+    ("p", """We presented ContextResidualMIL, a context-aware residual extension of m6Anet for nanopore direct RNA m6A detection. The model retains the m6Anet-compatible read branch and noisy-OR anchor and adds 9-dimensional position-contrast features, motif-aware soft segmentation, a read-context Transformer, gated attention pooling with multi-statistic summaries, consistency as an auxiliary regularizer, and a residual calibration head. On the HCT116 test set, ContextResidualMIL improved ensemble ROC AUC from 0.9198 to 0.9390 and ensemble PR AUC from 0.4833 to 0.5369 relative to m6Anet; paired bootstrap confidence intervals excluded zero, and the model outperformed fixed-window MLP/CNN and parameter-matched wide MLP baselines. Single-factor ablation mainly supported the read-context Transformer, whereas segmentation was directional and borderline and consistency had no measurable ensemble PR benefit; coverage-stratified and calibration analyses showed consistent relative improvements."""),
+    ("p", """In external evaluation, HepG2 zero-shot performance was near chance; the five-seed in-domain analysis showed a larger target-domain learning gain for ContextResidualMIL than for m6Anet, but the small external setting that changes both cell line and label assay remains a major limitation. Inference-time perturbation analysis showed that ContextResidualMIL retained the highest absolute performance under low read depth, flank loss, and normalized feature noise up to σ = 0.20, although relative degradation was not always smaller. These results position ContextResidualMIL as a calibrated, context-aware refinement of m6Anet and identify cross-cell-line, cross-assay, and cross-chemistry generalization as key challenges for next-generation nanopore m6A detectors."""),
+]
 
+blocks += [
+    ("h1", "Declarations"),
+    ("h2", "CRediT authorship contribution statement"),
+    ("p", """Xiang Li: Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing – original draft, Visualization. Derong Xu: Conceptualization, Supervision, Project administration, Writing – review & editing."""),
+    ("h2", "Declaration of competing interest"),
+    ("p", """The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper."""),
+    ("h2", "Funding"),
+    ("p", """[To be completed by the authors.]"""),
+    ("h2", "Data and code availability"),
+    ("p", """The code and figure scripts are publicly available at https://github.com/2404252827/contextResidualIML. HCT116 labelled data and the m6Anet model are available from the m6Anet project and SG-NEx {c:hendra2022detection,chen2025systematic}. HepG2 processed data are from SG-NEx; external labels are from m6A-Atlas and GSE121942 {c:tang2021m6aatlas,liang2024m6aatlas2,huang2019histone}. Derived caches, model checkpoints, and full experiment outputs are available from the corresponding author upon reasonable request."""),
+    ("h2", "Acknowledgements"),
+    ("p", """We thank the developers of m6Anet, SG-NEx, and m6A-Atlas for making data, code, and resources publicly available."""),
+    ("h2", "Use of AI-assisted technologies"),
+    ("p", """During the preparation of this work, the authors used AI-assisted tools for language editing and code documentation. The authors reviewed and edited all content and take full responsibility for the final manuscript."""),
+    ("refs",),
+]
+blocks += [
+    ("h1", "Appendix A. Evaluation details"),
+    ("p", """Threshold selection: for each method and checkpoint configuration, we selected the classification threshold that maximized F1 on the validation set over a 91-threshold grid from 0.05 to 0.95, and applied that threshold unchanged to the test set. Precision, recall, F1, and MCC in the main table and Appendix Table A2 use this procedure."""),
+    ("p", """Paired bootstrap: for paired comparisons, we used the seed-42 ensemble probabilities of the two methods. We drew 1,000 bootstrap samples of test sites with replacement, computed the metric difference in each sample, and report the mean difference, the 2.5th and 97.5th percentiles as the 95% confidence interval, and the fraction of resamples with a positive difference. The same procedure was used for ContextResidualMIL versus m6Anet and for each ablation versus the full model."""),
+    ("p", """Coverage and calibration: coverage strata were defined by the number of available reads per site and divided into 20–49, 50–99, 100–199, and 200+ reads; coverage metrics were computed from seed-42 ensemble probabilities. Calibration was evaluated on the same predictions using 10 equal-width probability bins. For bin b containing n_b sites with mean predicted probability p̄_b and observed positive fraction f_b, the expected calibration error is ECE = Σ_{b=1}^{10} (n_b / N) |p̄_b − f_b|, and the Brier score is the mean squared error between predicted probability and label. The calibration curves and Brier/ECE values in Figure 4 describe seed-42 ensemble point estimates rather than averages over multiple training seeds."""),
+    ("p", """External cohort and pilot: for HepG2 external validation, m6A-Atlas human base sites were lifted from hg19 to hg38 and mapped to transcript coordinates using the hg38 GTF. GSE121942 Control (HepG2 miCLIP) was used as the primary positive label source {c:huang2019histone}. Each positive site was matched to five negative sites by center 5-mer and read-count bin, yielding 4,116 matched sites (686 positives and 3,430 negatives). The pilot used a transcript-disjoint train/validation/test split with 2,880 training sites (480 positives), 618 validation sites (103 positives), and 618 test sites (103 positives). ContextResidualMIL and m6Anet were trained for ten epochs on seeds 42–46; ContextResidualMIL used the final configuration, while m6Anet used the cached m6Anet training pipeline equivalent to the official implementation with ImbalanceOverSampler. The five-seed × five-view ensembles were summarized over three evaluation view seeds. The test set still contains only 103 positives, and HepG2 changes both cell line and label assay, so interpretation remains cautious."""),
+    ("p", """m6Anet reference: the official m6Anet 1.1.1 reproduction was trained for 50 epochs and used the avg_loss checkpoint. Under the common 5-view, 3-view-seed protocol, this checkpoint achieved ROC AUC 0.9198 ± 0.0007 and PR AUC 0.4833 ± 0.0040 (Table 2). The main comparison uses this protocol without mixing point estimates from different evaluation protocols."""),
+    ("p", """Mechanism controls: we used the five final checkpoints and a single seed-42 view for read-order reversal, position-block rotation, and k-mer ID zeroing. Read-order reversal is an invariance check; position rotation and k-mer zeroing are negative controls. Inference-time robustness used three view seeds (42, 123, and 2024), with five-seed ensembles for ContextResidualMIL and the wide MLP and the one-model, five-view reference for m6Anet; all perturbations were applied only to inference inputs, no model was retrained, and the metrics were threshold-free ROC/PR AUC."""),
+    ("h2", "Appendix B. Supplementary tables"),
+    ("table", "Table A1. Training and evaluation settings for the five-seed methods. The four five-seed methods used the same HCT116 train/validation/test split, 20 reads per site, and seeds 42–46. The m6Anet reference used the official 1.1.1 50-epoch avg_loss checkpoint evaluated under the common protocol.", ["Method", "Optimizer", "Learning rate", "Weight decay", "Batch size", "Epochs", "Seeds"], [
+        ["ContextResidualMIL", "AdamW", "10⁻³", "10⁻⁴", "512", "5", "42–46"],
+        ["Fixed-window MLP MIL", "AdamW", "10⁻³", "10⁻⁴", "256", "5", "42–46"],
+        ["Fixed-window CNN MIL", "AdamW", "5×10⁻⁴", "10⁻⁴", "256", "5", "42–46"],
+        ["Wide MLP MIL (parameter-matched)", "AdamW", "10⁻³", "10⁻⁴", "256", "5", "42–46"],
+        ["m6Anet (official)", "Official 1.1.1 training", "—", "—", "—", "50", "1 model"],
+    ], 8.0, [3.7, 3.0, 2.0, 2.3, 1.8, 1.5, 2.4]),
+    ("table", "Table A2. Ensemble thresholded metrics on the HCT116 test set. Values are mean ± s.d. across three evaluation view seeds (42, 123, and 2024) at validation-selected thresholds.", ["Method", "Precision ↑", "Recall ↑", "F1 ↑", "MCC ↑"], [
+        ["m6Anet", "0.5054 ± 0.0157", "0.5309 ± 0.0097", "0.5177 ± 0.0054", "0.4963 ± 0.0059"],
+        ["Fixed-window MLP MIL", "0.3874 ± 0.0265", "0.3497 ± 0.0341", "0.3659 ± 0.0078", "0.3411 ± 0.0045"],
+        ["Fixed-window CNN MIL", "0.3439 ± 0.0034", "0.3665 ± 0.0098", "0.3548 ± 0.0042", "0.3259 ± 0.0041"],
+        ["Wide MLP MIL (parameter-matched)", "0.4064 ± 0.0270", "0.3669 ± 0.0314", "0.3842 ± 0.0091", "0.3601 ± 0.0072"],
+        ["ContextResidualMIL", "0.5763 ± 0.0235", "0.5341 ± 0.0381", "0.5532 ± 0.0089", "0.5355 ± 0.0074"],
+    ], 8.5, [4.0, 3.2, 3.2, 3.2, 3.2]),
+    ("table", "Table A3. Coverage-stratified performance of ContextResidualMIL and m6Anet on the HCT116 test set. Values were computed from seed-42 ensemble predictions.", ["Coverage", "Sites", "Positives", "Final ROC ↑", "Final PR ↑", "m6Anet ROC ↑", "m6Anet PR ↑"], [
+        ["20–49", "7,783", "328", "0.9529", "0.5604", "0.9380", "0.5163"],
+        ["50–99", "5,375", "193", "0.9361", "0.5245", "0.9117", "0.4589"],
+        ["100–199", "2,481", "146", "0.9320", "0.5821", "0.9076", "0.5019"],
+        ["200+", "1,920", "67", "0.8968", "0.5586", "0.8852", "0.5024"],
+    ], 8.5, [2.0, 2.2, 2.0, 2.8, 2.8, 2.8, 2.8]),
+    ("table", "Table A4. Summary of internal and external evaluation settings. Values are mean ± s.d. across three evaluation view seeds (42, 123, and 2024); HepG2 in-domain results used a five-seed × five-view ensemble.", ["Setting", "Final ROC ↑", "Final PR ↑", "m6Anet ROC ↑", "m6Anet PR ↑"], [
+        ["HCT116 internal", "0.9390 ± 0.0010", "0.5369 ± 0.0022", "0.9198 ± 0.0007", "0.4833 ± 0.0040"],
+        ["HepG2 external full, zero-shot", "0.5418 ± 0.0009", "0.1819 ± 0.0005", "0.5310 ± 0.0021", "0.1807 ± 0.0007"],
+        ["HepG2 5-seed pilot, zero-shot", "0.5521 ± 0.0055", "0.1890 ± 0.0044", "0.5324 ± 0.0007", "0.1799 ± 0.0009"],
+        ["HepG2 5-seed pilot, in-domain", "0.6768 ± 0.0023", "0.3141 ± 0.0021", "0.5628 ± 0.0046", "0.1967 ± 0.0049"],
+    ], 8.5, [4.4, 3.0, 3.0, 3.0, 3.0]),
+    ("table", "Table A5. Main PR AUC summary for inference-time robustness. Values are mean ± s.d. across three evaluation view seeds (42, 123, and 2024); ΔPR is the paired mean difference of ContextResidualMIL relative to the clean condition. Full ROC/PR curve data are provided in Supplementary Figure S1 and supplementary source data.", ["Perturbation", "ContextResidualMIL PR ↑", "m6Anet PR ↑", "Wide MLP PR ↑", "ΔPR (final − clean)"], [
+        ["Clean (20 reads)", "0.5369 ± 0.0022", "0.4833 ± 0.0040", "0.3437 ± 0.0036", "—"],
+        ["10 reads", "0.5311 ± 0.0024", "0.4733 ± 0.0058", "0.3318 ± 0.0010", "−0.0058"],
+        ["5 reads", "0.4999 ± 0.0062", "0.4551 ± 0.0060", "0.3071 ± 0.0022", "−0.0370"],
+        ["Gaussian noise σ = 0.20", "0.5360 ± 0.0031", "0.4829 ± 0.0072", "0.3391 ± 0.0039", "−0.0010"],
+        ["Flank dropout p = 0.50", "0.4995 ± 0.0026", "0.4501 ± 0.0036", "0.3328 ± 0.0065", "−0.0374"],
+    ], 8.0, [3.8, 3.4, 3.0, 3.0, 3.2]),
+    ("h2", "Appendix C. Inference-time robustness"),
+    ("p", """This appendix provides additional details for the inference-time robustness evaluation in Section 4.7. The evaluation used the frozen HCT116 test set (17,559 sites; 734 positives) and no model was retrained or fine-tuned. For read subsampling, each site's 20-read evaluation view was randomly sampled, and the first k reads (k = 15, 10, and 5) were retained as a nested k-subset, so the clean (20-read) and degraded conditions used the same original view. For Gaussian feature noise, independent and identically distributed Gaussian noise was added to the normalized 9-dimensional read features with σ = 0.05, 0.10, and 0.20. For flank dropout, each read independently zeroed its left and right 3-dimensional flank feature blocks with probability p, while the center position was unchanged. All methods received identical inputs under each perturbation condition."""),
+    ("p", """Under the clean condition, the three methods matched Table 2 and paper_statistics.json exactly (difference 0), indicating that the perturbation implementation did not alter the base evaluation protocol. ContextResidualMIL retained the highest absolute ROC/PR AUC at every perturbation level; read subsampling and flank dropout produced gradual degradation, whereas Gaussian noise had little effect over σ ≤ 0.20. The relative decrease was not always smaller than that of m6Anet: at 5 reads, ΔPR was −0.0370 for ContextResidualMIL versus −0.0281 for m6Anet. We therefore claim preservation of the highest absolute performance, not uniformly smaller relative degradation."""),
+    ("figure", "Figure_S1_robustness.png", "Supplementary Figure S1. Inference-time input-perturbation robustness of ContextResidualMIL. a,d, Read subsampling: each evaluation 20-read view was reduced to 15, 10, or 5 reads. b,e, Gaussian noise (σ = 0.05, 0.10, and 0.20) added to normalized 9-dimensional read features. c,f, Independent left/right flank dropout (p = 0.10, 0.25, and 0.50), with the center position unchanged. a–c, PR AUC; d–f, ROC AUC on the HCT116 test set (17,559 sites; 734 positives). Points and error bars show mean ± s.d. across three evaluation view seeds (42, 123, and 2024); ContextResidualMIL and the parameter-matched wide MLP are five-seed ensembles, and m6Anet is the one-model, five-view reference. All perturbations were applied at inference only; no model was retrained. ContextResidualMIL retained the highest absolute performance at every perturbation level. Read subsampling (10 reads: PR 0.531 ± 0.002; 5 reads: 0.500 ± 0.006) and flank dropout (50%: 0.500 ± 0.003) caused gradual degradation; even with 5 reads, performance remained above the 20-read m6Anet reference (0.920 and 0.483). Gaussian noise at σ = 0.20 had minimal effect (ContextResidualMIL PR 0.536 ± 0.003 and ROC 0.938 ± 0.001). These results show that the model preserves its absolute advantage under lower read depth, missing flank signal, and the tested normalized feature noise; all metrics are threshold-free ROC/PR AUC."""),
+]
 
-def extract_arg(s: str, command: str) -> str | None:
-    idx = s.find(command)
-    if idx < 0:
-        return None
-    brace = s.find("{", idx + len(command))
-    if brace < 0:
-        return None
-    end = match_brace(s, brace)
-    return s[brace + 1:end] if end >= 0 else None
+# Normalize plain-text math tokens into $...$ LaTeX for native OMML rendering.
+for bi, block in enumerate(blocks):
+    kind = block[0]
+    if kind in {"title", "p", "keywords"}:
+        blocks[bi] = (kind, normalize_math_text(block[1]), *block[2:])
+    elif kind == "figure":
+        blocks[bi] = (kind, block[1], normalize_math_text(block[2]))
+    elif kind == "table":
+        cap = normalize_math_text(block[1])
+        headers = [normalize_math_text(h) for h in block[2]]
+        rows = [[normalize_math_text(str(c)) for c in row] for row in block[3]]
+        blocks[bi] = (kind, cap, headers, rows, *block[4:])
 
-
-def build_label_map(main_text: str, app_text: str) -> dict[str, str]:
-    label_map: dict[str, str] = {}
-    # figures
-    fig_n = 0
-    for block in re.findall(r"\\begin\{figure\*?\}.*?\\end\{figure\*?\}", main_text, re.S):
-        m = re.search(r"\\label\{([^}]+)\}", block)
-        if m:
-            fig_n += 1
-            label_map[m.group(1)] = f"Figure {fig_n}"
-    # main tables
-    tab_n = 0
-    for block in re.findall(r"\\begin\{table\*?\}.*?\\end\{table\*?\}", main_text, re.S):
-        m = re.search(r"\\label\{([^}]+)\}", block)
-        if m:
-            tab_n += 1
-            label_map[m.group(1)] = f"Table {tab_n}"
-    # appendix tables
-    tab_n = 0
-    for block in re.findall(r"\\begin\{table\*?\}.*?\\end\{table\*?\}", app_text, re.S):
-        m = re.search(r"\\label\{([^}]+)\}", block)
-        if m:
-            tab_n += 1
-            label_map[m.group(1)] = f"Table A{tab_n}"
-    return label_map
-
-
-def latex_to_text(s: str, label_map: dict[str, str]) -> str:
-    # citations and cross-references first
-    s = re.sub(r"\\cite\w*\{([^}]+)\}", lambda m: "{c:" + m.group(1) + "}", s)
-    s = re.sub(r"\\(?:ref|cref|Cref|autoref|eqref|pageref)\{([^}]+)\}",
-               lambda m: label_map.get(m.group(1).strip(), m.group(1).strip()), s)
-    s = re.sub(r"\\label\{[^}]+\}", "", s)
-    # remove spacing commands before fallback
-    s = s.replace("\\noindent", " ")
-    # named accent / special commands
-    s = s.replace("\\hat{p}", "p̂").replace("\\tilde{\\mathbf{x}}", "x̃").replace("\\tilde{\\mathbf{t}}", "t̃")
-    s = s.replace("\\bar{\\mathbf{x}}", "x̄").replace("\\bar{x}", "x̄")
-    # simple wrapper commands, iterated for nesting
-    for _ in range(5):
-        s = re.sub(r"\\(?:textbf|textit|texttt|emph|mathrm|mathbf|mathcal|mathbb|operatorname|text)\{([^{}]*)\}", r"\1", s)
-    # math symbols
-    for k, v in [("\\pm", "±"), ("\\times", "×"), ("\\le", "≤"), ("\\ge", "≥"), ("\\in", "∈"),
-                 ("\\cdot", "·"), ("\\odot", "⊙"), ("\\top", "ᵀ"), ("\\prod", "∏"), ("\\sum", "∑"),
-                 ("\\Delta", "Δ"), ("\\alpha", "α"), ("\\lambda", "λ"), ("\\sigma", "σ"), ("\\psi", "ψ"),
-                 ("\\dots", "…"), ("\\ldots", "…"), ("\\quad", " "), ("\\qquad", " "), ("\\,", " "),
-                 ("\\!", " "), ("\\;", " "), ("\\left", ""), ("\\right", ""), ("\\big", ""), ("\\Big", ""),
-                 ("\\{", "{"), ("\\}", "}"), ("\\%", "%"), ("\\_", "_"), ("~", " ")]:
-        s = s.replace(k, v)
-    s = s.replace("$", "")
-    s = s.replace("N^6", "N⁶").replace("m^6A", "m⁶A").replace("m^6Am", "m⁶Am")
-    s = s.replace("10^{-3}", "10⁻³").replace("10^{-4}", "10⁻⁴").replace("10^-3", "10⁻³").replace("10^-4", "10⁻⁴")
-    s = s.replace("\\\\", " ")
-    # fallback remove remaining commands
-    s = re.sub(r"\\[a-zA-Z@]+\*?", "", s)
-    s = re.sub(r"\s+", " ", s).strip()
-    return s
-
-
-def parse_float_block(block: str, label_map: dict[str, str], is_appendix: bool = False):
-    if block.lstrip().startswith("\\begin{figure"):
-        m = re.search(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", block)
-        img = Path(m.group(1)).name.replace(".pdf", ".png") if m else ""
-        caption = extract_arg(block, "\\caption") or ""
-        label = None
-        lm = re.search(r"\\label\{([^}]+)\}", block)
-        if lm:
-            label = lm.group(1)
-        prefix = label_map.get(label, "Figure") if label else "Figure"
-        return ("figure", img, f"{prefix}. {latex_to_text(caption, label_map)}")
-    if block.lstrip().startswith("\\begin{table"):
-        caption = extract_arg(block, "\\caption") or ""
-        label = None
-        lm = re.search(r"\\label\{([^}]+)\}", block)
-        if lm:
-            label = lm.group(1)
-        prefix = label_map.get(label, "Table") if label else "Table"
-        tab_start = block.find("\\begin{tabular}")
-        tabular = ""
-        if tab_start >= 0:
-            brace = block.find("{", tab_start)
-            brace_end = match_brace(block, brace)
-            tab_start = brace_end + 1 if brace_end >= 0 else tab_start
-            tab_end = block.find("\\end{tabular}", tab_start)
-            if tab_end >= 0:
-                tabular = block[tab_start:tab_end]
-        tabular = re.sub(r"\\(?:toprule|midrule|bottomrule|hline)", "", tabular)
-        tabular = re.sub(r"\\cmidrule(?:\([^)]*\))?\{[^}]*\}", "", tabular)
-        rows = []
-        for raw in re.split(r"\\\\", tabular):
-            raw = raw.strip()
-            if not raw:
-                continue
-            cells = [latex_to_text(c, label_map) for c in raw.split("&")]
-            if any(c.strip() for c in cells):
-                rows.append(cells)
-        headers = rows[0] if rows else []
-        data = rows[1:] if len(rows) > 1 else []
-        ncol = len(headers)
-        data = [r + [""] * (ncol - len(r)) if len(r) < ncol else r[:ncol] for r in data]
-        return ("table", f"{prefix}. {latex_to_text(caption, label_map)}", headers, data, 8.0)
-    raise ValueError("not a float block")
-
-
-def parse_tex(text: str, label_map: dict[str, str], eq_list: list[str],
-              start_marker: str | None = None, in_appendix: bool = False):
-    if start_marker:
-        pos = text.find(start_marker)
-        if pos >= 0:
-            text = text[pos + len(start_marker):]
-    lines = text.splitlines()
-    blocks = []
-    buf: list[str] = []
-    section_num = 0
-    subsec_num = 0
-    appendix_num = 0
-    eq_idx = 0
-
-    def flush():
-        nonlocal buf
-        if buf:
-            cleaned = latex_to_text(" ".join(x.strip() for x in buf), label_map)
-            if cleaned:
-                blocks.append(("p", cleaned))
-            buf = []
-
-    i = 0
-    while i < len(lines):
-        line = lines[i].strip()
-        if line.startswith("\\bibliographystyle") or line.startswith("\\bibliography{"):
-            flush()
-            break
-        if line.startswith("\\end{document}"):
-            flush()
-            break
-        if not line:
-            flush()
-            i += 1
-            continue
-        if line.startswith("%"):
-            i += 1
-            continue
-        if line.startswith("\\begin{figure}") or line.startswith("\\begin{table}") or line.startswith("\\begin{equation}"):
-            flush()
-            if line.startswith("\\begin{figure}"):
-                env = "figure"
-            elif line.startswith("\\begin{table}"):
-                env = "table"
-            else:
-                env = "equation"
-            j = i
-            while j < len(lines) and f"\\end{{{env}}}" not in lines[j]:
-                j += 1
-            block = "\n".join(lines[i:j + 1])
-            if env == "equation":
-                if eq_idx >= len(eq_list):
-                    raise RuntimeError("equation list exhausted")
-                blocks.append(("eq", eq_list[eq_idx]))
-                eq_idx += 1
-            else:
-                blocks.append(parse_float_block(block, label_map, in_appendix))
-            i = j + 1
-            continue
-        if line.startswith("\\begin{abstract}"):
-            flush()
-            j = i
-            while j < len(lines) and "\\end{abstract}" not in lines[j]:
-                j += 1
-            body = "\n".join(lines[i + 1:j])
-            blocks.append(("h1", "Abstract"))
-            blocks.append(("p", latex_to_text(body, label_map)))
-            i = j + 1
-            continue
-        if line.startswith("\\noindent\\textbf{Keywords:}"):
-            flush()
-            blocks.append(("keywords", latex_to_text(line, label_map)))
-            i += 1
-            continue
-        m = re.match(r"\\section(\*?)\{(.*)$", line)
-        if m:
-            flush()
-            starred = bool(m.group(1))
-            title = extract_arg(line, "\\section") or ""
-            if in_appendix:
-                appendix_num += 1
-                blocks.append(("h1", f"Appendix {chr(64 + appendix_num)} {latex_to_text(title, label_map)}"))
-            else:
-                if starred:
-                    blocks.append(("h1", latex_to_text(title, label_map)))
-                else:
-                    section_num += 1
-                    subsec_num = 0
-                    blocks.append(("h1", f"{section_num} {latex_to_text(title, label_map)}"))
-            i += 1
-            continue
-        m = re.match(r"\\subsection\{(.*)$", line)
-        if m:
-            flush()
-            title = extract_arg(line, "\\subsection") or ""
-            subsec_num += 1
-            blocks.append(("h2", f"{section_num}.{subsec_num} {latex_to_text(title, label_map)}"))
-            i += 1
-            continue
-        m = re.match(r"\\paragraph\{(.*)$", line)
-        if m:
-            flush()
-            title = extract_arg(line, "\\paragraph") or ""
-            blocks.append(("h3", latex_to_text(title, label_map)))
-            i += 1
-            continue
-        if line.startswith(("\\maketitle", "\\title{", "\\author{", "\\date{", "\\appendix", "\\input{", "\\begin{document}")):
-            i += 1
-            continue
-        buf.append(line)
-        i += 1
-    flush()
-    return blocks
-
-
-entries = parse_bib(ARTICLE_DIR / "references.bib")
-label_map = build_label_map(MAIN, APP)
-main_blocks = parse_tex(MAIN, label_map, EQ_MAIN, start_marker="\\begin{document}")
-app_blocks = parse_tex(APP, label_map, EQ_APP, in_appendix=True)
-
-blocks = [("title", "ContextResidualMIL: a context-aware residual multiple-instance learning framework for nanopore direct RNA m6A detection", "Manuscript draft")]
-blocks += main_blocks
-blocks += [("refs",)]
-blocks += app_blocks
-
-out_path = ARTICLE_DIR / "论文初稿_英文.docx"
+out_path = ARTICLE_DIR / args.output_name
 cite_map, all_order = build_document(blocks, out_path, entries, lang="en")
 print("wrote", out_path)
-print("blocks", len(blocks), "cited", len(cite_map), "all refs", len(all_order))
+print("cited keys", len(cite_map), "all refs", len(all_order))

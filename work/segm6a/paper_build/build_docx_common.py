@@ -173,19 +173,19 @@ def create_document(lang: str = "zh") -> Document:
     return doc
 
 
-def add_title(doc: Document, title: str, author: str = ""):
+def add_title(doc: Document, title: str, author: str = "", lang: str = "zh"):
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_before = Pt(6)
     p.paragraph_format.space_after = Pt(8)
     r = p.add_run(title)
-    set_run_font(r, "Arial", 16, bold=True, color=(0, 0, 0))
+    set_run_font(r, "Arial" if lang == "zh" else "Times New Roman", 16, bold=True, color=(0, 0, 0))
     if author:
         p2 = doc.add_paragraph()
         p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p2.paragraph_format.space_after = Pt(10)
         r2 = p2.add_run(author)
-        set_run_font(r2, "宋体", 10.5, color=(80, 80, 80))
+        set_run_font(r2, "宋体" if lang == "zh" else "Times New Roman", 10.5, color=(80, 80, 80))
 
 
 def add_heading(doc: Document, text: str, level: int = 1, lang: str = "zh"):
@@ -222,7 +222,7 @@ def add_equation(doc: Document, latex: str):
     return p
 
 
-def add_figure(doc: Document, image_path: Path, caption: str, width_cm: float = 16.5):
+def add_figure(doc: Document, image_path: Path, caption: str, width_cm: float = 16.5, lang: str = "zh"):
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.keep_with_next = True
@@ -233,7 +233,7 @@ def add_figure(doc: Document, image_path: Path, caption: str, width_cm: float = 
     cap = doc.add_paragraph()
     cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
     cap.paragraph_format.space_after = Pt(7)
-    add_rich_text(cap, caption, "宋体", 9, italic=False, color=(40, 40, 40))
+    add_rich_text(cap, caption, "宋体" if lang == "zh" else "Times New Roman", 9, italic=False, color=(40, 40, 40))
 
 
 def _shade_cell(cell, fill: str):
@@ -251,8 +251,7 @@ def add_table(doc: Document, caption: str, headers: list[str], rows: list[list[s
         cap.paragraph_format.keep_with_next = True
         cap.paragraph_format.space_before = Pt(5)
         cap.paragraph_format.space_after = Pt(2)
-        r = cap.add_run(caption)
-        set_run_font(r, "宋体", 9, bold=False, color=(40, 40, 40))
+        add_rich_text(cap, caption, "宋体" if lang == "zh" else "Times New Roman", 9, bold=False, color=(40, 40, 40))
     table = doc.add_table(rows=1, cols=len(headers))
     table.style = "Table Grid"
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -312,7 +311,7 @@ def build_document(blocks: list[tuple], out_path: Path, entries: dict[str, dict]
     for block in blocks:
         kind = block[0]
         if kind == "title":
-            add_title(doc, resolve_citations(block[1], cite_map), resolve_citations(block[2] if len(block) > 2 else "", cite_map))
+            add_title(doc, resolve_citations(block[1], cite_map), resolve_citations(block[2] if len(block) > 2 else "", cite_map), lang)
         elif kind == "h1":
             add_heading(doc, resolve_citations(block[1], cite_map), 1, lang)
         elif kind == "h2":
@@ -327,7 +326,7 @@ def build_document(blocks: list[tuple], out_path: Path, entries: dict[str, dict]
             add_keywords(doc, resolve_citations(block[1], cite_map), lang=lang)
         elif kind == "figure":
             img = FIG_DIR / block[1]
-            add_figure(doc, img, resolve_citations(block[2], cite_map))
+            add_figure(doc, img, resolve_citations(block[2], cite_map), lang=lang)
         elif kind == "table":
             _, caption, headers, rows = block[:4]
             font_size = block[4] if len(block) > 4 else 8.5
