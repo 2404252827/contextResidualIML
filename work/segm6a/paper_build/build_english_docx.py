@@ -232,7 +232,7 @@ blocks += [
     ("h2", "CRediT authorship contribution statement"),
     ("p", """Xiang Li: Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing – original draft, Visualization. Derong Xu: Conceptualization, Supervision, Project administration, Writing – review & editing."""),
     ("h2", "Declaration of competing interest"),
-    ("p", """The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper."""),
+    ("p", """The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper. [Authors to confirm before submission.]"""),
     ("h2", "Funding"),
     ("p", """[To be completed by the authors.]"""),
     ("h2", "Data and code availability"),
