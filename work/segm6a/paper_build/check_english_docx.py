@@ -75,6 +75,7 @@ def main():
     for s in [
         "Xiang Li", "Derong Xu", "Nanchang University", "999 Xuefu Avenue",
         "Jiangxi 330031, China", "ncu_lixiang@163.com", "0009-0007-5283-0857",
+        "xudr@ncu.edu.cn", "0000-0002-3991-6329",
         "https://github.com/2404252827/contextResidualIML",
         "intermediate derived artifacts that can be regenerated from the public raw datasets and analysis code",
     ]:
@@ -82,6 +83,8 @@ def main():
     check("generative AI-assisted tools for code documentation, language editing, manuscript drafting and formatting, and figure preparation" in all_text, "AI-use disclosure statement missing")
     check("[authors to complete" not in all_text, "Scheme C placeholder remains")
     check("[Authors to confirm" not in all_text, "AI disclosure placeholder remains")
+    check("[to be completed]" not in all_text, "author e-mail or ORCID placeholder remains")
+    check("[Date]" not in all_text, "submission date placeholder remains")
 
     ordered_paragraphs = [p.text.strip() for p in doc.paragraphs]
     abstract_idx = ordered_paragraphs.index("Abstract")

@@ -56,7 +56,6 @@ def main():
         "Optional_Upload/robustness_metrics.csv",
         "Internal_Checklists/投稿检查清单.md",
         "Internal_Checklists/作者与审稿人信息.md",
-        "Internal_Checklists/待补信息.md",
         "Internal_Checklists/数据可用性声明_SchemeC.md",
     ]
     for rel in required_paths:
@@ -74,6 +73,7 @@ def main():
         "Internal_Checklists/Author_and_Reviewer_Info.md",
         "Internal_Checklists/Placeholders_to_Complete.md",
         "Internal_Checklists/Data_Availability_Statement_CBC.md",
+        "Internal_Checklists/待补信息.md",
     ]:
         check(not (pkg / legacy_file).exists(), f"legacy English internal file remains: {legacy_file}")
 
@@ -108,7 +108,7 @@ def main():
         for s in [
             "ContextResidualMIL", "Xiang Li", "Derong Xu", "ncu_lixiang@163.com",
             "0009-0007-5283-0857", "999 Xuefu Avenue", "330031",
-            "Corresponding author", "E-mail: [to be completed]",
+            "Corresponding author", "xudr@ncu.edu.cn", "0000-0002-3991-6329",
         ]:
             check(s in title_text, f"title page missing: {s}")
         author_par = next((p for p in title_doc.paragraphs if "Xiang Li" in p.text and "Derong Xu" in p.text), None)
@@ -141,6 +141,7 @@ def main():
         check("[Authors to confirm" not in dtext, "declarations AI-use placeholder remains")
         check("This research received no specific grant from any funding agency" in dtext, "declarations funding statement missing")
         check("no known competing financial interests" in dtext, "declarations competing-interest statement missing")
+        check("xudr@ncu.edu.cn" in dtext and "0000-0002-3991-6329" in dtext, "declarations corresponding-author details missing")
         check("[To be completed by the authors.]" not in dtext, "declarations funding placeholder remains")
         check("[Authors to confirm before submission.]" not in dtext, "declarations competing-interest placeholder remains")
 
@@ -149,6 +150,8 @@ def main():
         cover_text = "\n".join(p.text for p in Document(cover_path).paragraphs)
         check("not under consideration by another journal." in cover_text, "cover letter duplicate-submission statement missing")
         check("The authors declare no competing interests." in cover_text, "cover letter competing-interest statement missing")
+        check("December 22, 2026" in cover_text, "cover letter submission date missing")
+        check("xudr@ncu.edu.cn" in cover_text and "0000-0002-3991-6329" in cover_text, "cover letter corresponding-author details missing")
         check("Dear Editor," in cover_text, "cover letter salutation is not Dear Editor")
         check("Dear Editor-in-Chief" not in cover_text, "redundant Dear Editor-in-Chief salutation remains")
         check("not under consideration by another journal [authors to confirm]" not in cover_text, "cover letter duplicate-submission placeholder remains")
@@ -206,21 +209,26 @@ def main():
     checklist_text = checklist_path.read_text(encoding="utf-8") if checklist_path.exists() else ""
     for s in [
         "[x] 单位和通信地址已确认：Nanchang University, 999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China。",
+        "[x] 通讯作者徐德荣信息已记录：xudr@ncu.edu.cn；ORCID：0000-0002-3991-6329。",
         "[x] 基金声明已确认",
         "[x] 利益冲突声明已确认",
         "[x] 所有作者确认同意最终稿件及其投稿。",
         "[x] AI 使用声明措辞已确认，并已写入稿件和 Declarations。",
         "[x] Scheme C 原因已写入",
+        "[x] Cover Letter 投稿日期已填写：December 22, 2026。",
         "[x] 稿件状态已确认：未发表，且未在其他期刊同时投稿。",
     ]:
         check(s in checklist_text, f"submission checklist missing confirmation: {s}")
 
-    placeholders_path = pkg / "Internal_Checklists" / "待补信息.md"
-    placeholders = placeholders_path.read_text(encoding="utf-8") if placeholders_path.exists() else ""
-    for item in ["邮箱", "ORCID", "投稿日期"]:
-        check(item in placeholders, f"placeholder checklist missing: {item}")
-    for resolved in ["基金", "利益冲突", "所有作者", "Scheme C", "AI 使用", "单位", "推荐审稿人"]:
-        check(resolved not in placeholders, f"resolved item remains in placeholder list: {resolved}")
+    author_info_path = pkg / "Internal_Checklists" / "作者与审稿人信息.md"
+    author_info = author_info_path.read_text(encoding="utf-8") if author_info_path.exists() else ""
+    check("xudr@ncu.edu.cn" in author_info and "0000-0002-3991-6329" in author_info,
+          "corresponding-author details missing from author information")
+    for text_path in pkg.rglob("*"):
+        if text_path.is_file() and text_path.suffix.lower() in {".md", ".txt"}:
+            text = text_path.read_text(encoding="utf-8", errors="ignore")
+            for token in ["[待补充]", "[to be completed]", "[Date]", "[authors to confirm]", "[authors to complete]"]:
+                check(token not in text, f"unresolved placeholder remains in {text_path.name}: {token}")
 
     data_path = pkg / "Internal_Checklists" / "数据可用性声明_SchemeC.md"
     data_statement = data_path.read_text(encoding="utf-8") if data_path.exists() else ""

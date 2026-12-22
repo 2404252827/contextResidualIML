@@ -242,13 +242,13 @@ HepG2 当前支持的正式 claim：
 - 推理期鲁棒性补充实验已完成（read subsampling、Gaussian feature noise、flank dropout）；clean 条件与主表完全一致
 - 当前没有仍在运行的训练进程
 - HEK293T 实验暂缓：预检缓存已删除，未下载 38GB raw archive
-- 已确认：本研究无专项基金或其他资助；作者无利益冲突；稿件未发表且未一稿多投；所有作者同意投稿；Graphical Abstract/AI 使用声明采用完整披露措辞；Scheme C 采用方案二，说明衍生缓存和 checkpoint 可从公开数据与代码重生成且不用于核验汇总结果；单位地址为南昌大学前湖校区学府大道999号（330031）。
+- 已确认：本研究无专项基金或其他资助；作者无利益冲突；稿件未发表且未一稿多投；所有作者同意投稿；Graphical Abstract/AI 使用声明采用完整披露措辞；Scheme C 采用方案二，说明衍生缓存和 checkpoint 可从公开数据与代码重生成且不用于核验汇总结果；单位地址为南昌大学前湖校区学府大道999号（330031）；通讯作者邮箱为 xudr@ncu.edu.cn、ORCID 为 0000-0002-3991-6329；Cover Letter 投稿日期为 2026-12-22；推荐审稿人非必填，可留空。
 - 文章文件夹及重复主稿已删除；英文 CBC 唯一正式稿 `投稿_CBC/Required_Upload/Manuscript_CBC.docx` 与投稿包已按 `格式.txt` 完成格式对齐，包括 ≤250 词摘要、7 个关键词、5 条 highlights、author–year 正文引用与字母顺序参考文献、可编辑编号公式和表格、标准图件命名、Graphical Abstract、Scheme C 数据声明与投稿检查清单，投稿包按 `Required_Upload/`、`Optional_Upload/` 与 `Internal_Checklists/` 分层保存，自动格式检查通过，尚未投稿或发表。图片已于 2026-12-20 按最终模型、最终消融、final_analysis、HepG2 5-seed 和鲁棒性结果重新生成/新增，图注同步至 `C:\Users\86157\Desktop\NCU作业\论文\图片\图注.md`
 - 仍未使用原始 FAST5 长电流窗口
 
 ## 下一步
 
-1. 投稿前补齐通讯作者邮箱、ORCID 和投稿日期；推荐审稿人非 CBC 必填项，可留空。随后在 Editorial Manager 选择 Subscription（非 OA）模式提交；投稿后根据审稿意见同步更新英文稿与投稿包
+1. 所有投稿必填信息已补齐；在 Editorial Manager 注册通讯作者与第一作者账号，选择 Subscription（非 OA）模式并提交，推荐审稿人可留空；投稿后根据审稿意见同步更新英文稿与投稿包
 2. HEK293T 方向暂缓：不下载 38GB raw archive；只有用户重启该方向时才先安装和验证上游工具链
 3. 若继续提升论文层次，寻找真正独立的第二数据集或跨 chemistry processed 数据；下载前确认文件大小和格式
 4. 若需要更严格的 normalization 泄漏控制，增加 train-only normalization sensitivity 实验；当前主实验继续使用 m6Anet 官方共享 factors

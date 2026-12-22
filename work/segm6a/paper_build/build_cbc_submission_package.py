@@ -26,7 +26,9 @@ AUTHORS_MARKED = "Xiang Li^{a}, Derong Xu^{a,*}"
 AFFILIATION = "Nanchang University, 999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China"
 FIRST_AUTHOR_EMAIL = "ncu_lixiang@163.com"
 FIRST_AUTHOR_ORCID = "0009-0007-5283-0857"
-CORRESPONDING_EMAIL = "[to be completed]"
+CORRESPONDING_EMAIL = "xudr@ncu.edu.cn"
+CORRESPONDING_ORCID = "0000-0002-3991-6329"
+SUBMISSION_DATE = "December 22, 2026"
 
 HIGHLIGHTS = [
     "ContextResidualMIL extends m6Anet with read-context and position contrasts.",
@@ -122,7 +124,7 @@ def make_title_page(path: Path):
     centered_marked(doc, AUTHORS_MARKED, size=12, space_after=4)
     centered_marked(doc, f"^{{a}} {AFFILIATION}", size=11, space_after=8)
     centered_marked(doc, f"Xiang Li. E-mail: {FIRST_AUTHOR_EMAIL}; ORCID: {FIRST_AUTHOR_ORCID}.", size=10, space_after=4)
-    centered_marked(doc, "*Corresponding author: Derong Xu. E-mail: [to be completed].", size=10, space_after=16)
+    centered_marked(doc, f"*Corresponding author: Derong Xu. E-mail: {CORRESPONDING_EMAIL}; ORCID: {CORRESPONDING_ORCID}.", size=10, space_after=16)
 
     heading(doc, "Article type")
     para(doc, "Research article")
@@ -131,7 +133,7 @@ def make_title_page(path: Path):
     heading(doc, "Authors and affiliations")
     para(doc, "a. " + AFFILIATION)
     para(doc, f"Xiang Li (first author)\nNanchang University\nE-mail: {FIRST_AUTHOR_EMAIL}\nORCID: {FIRST_AUTHOR_ORCID}")
-    para(doc, "Derong Xu (corresponding author)\nNanchang University\nE-mail: [to be completed]\nORCID: [to be completed]")
+    para(doc, f"Derong Xu (corresponding author)\nNanchang University\nE-mail: {CORRESPONDING_EMAIL}\nORCID: {CORRESPONDING_ORCID}")
     para(doc, "*Corresponding author. Responsibility includes communication during peer review, publication, and post-publication inquiries.")
     heading(doc, "Keywords")
     para(doc, "nanopore direct RNA sequencing; m6A; multiple-instance learning; read-context Transformer; calibration; domain generalization; robustness")
@@ -142,16 +144,16 @@ def make_title_page(path: Path):
 
 def make_cover_letter(path: Path):
     doc = new_doc()
-    para(doc, "[Date]", size=11, space_after=12)
+    para(doc, SUBMISSION_DATE, size=11, space_after=12)
     para(doc, "Editor\nComputational Biology and Chemistry", size=11, space_after=12)
     para(doc, "Dear Editor,", size=11, space_after=10)
     para(doc, f"We are pleased to submit our manuscript entitled \"{TITLE}\" for consideration as a research article in Computational Biology and Chemistry.", space_after=8)
     para(doc, "Existing m6Anet-style models pool read-level predictions without explicitly modeling interactions among reads from the same site. We present ContextResidualMIL, which retains an m6Anet-compatible read branch and noisy-OR anchor while adding a read-context Transformer, gated attention pooling, and residual calibration. Consistency is used only as an auxiliary training regularizer.", space_after=8)
     para(doc, "Using a unified five-seed HCT116 protocol, ContextResidualMIL achieved ensemble ROC/PR AUC of 0.9390 ± 0.0010 / 0.5369 ± 0.0022, compared with 0.9198 ± 0.0007 / 0.4833 ± 0.0040 for m6Anet, with paired-bootstrap confidence intervals excluding zero. The study further reports single-factor ablation, coverage and calibration analyses, a systematic HepG2 generalization analysis that distinguishes unreliable zero-shot transfer from learnable in-domain adaptation, and inference-time robustness results.", space_after=8)
     para(doc, "This work fits the scope of Computational Biology and Chemistry because it develops and critically evaluates a computational method for nanopore RNA modification detection, with transparent reporting of component contributions, calibration, external generalization, and limitations. The manuscript has not been published elsewhere and is not under consideration by another journal. All authors have read and approved the submitted version and agree to its submission.", space_after=8)
-    para(doc, "Suggested reviewers can be provided in the submission system. Code, figure-generation scripts, source data underlying the figures, and summary result files are publicly available at https://github.com/2404252827/contextResidualIML. The authors declare no competing interests.", space_after=12)
+    para(doc, "Suggested reviewers may be provided in the submission system if requested. Code, figure-generation scripts, source data underlying the figures, and summary result files are publicly available at https://github.com/2404252827/contextResidualIML. The authors declare no competing interests.", space_after=12)
     para(doc, "Sincerely,", space_after=4)
-    para(doc, "Derong Xu\nOn behalf of all authors\nNanchang University\n999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China\nE-mail: [to be completed]")
+    para(doc, "Derong Xu\nOn behalf of all authors\nNanchang University\n999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China\nE-mail: xudr@ncu.edu.cn; ORCID: 0000-0002-3991-6329")
     doc.save(str(path))
 
 
@@ -187,7 +189,7 @@ def make_declarations(path: Path):
     para(doc, "We thank the developers of m6Anet, SG-NEx, and m6A-Atlas for making data, code, and resources publicly available.")
     heading(doc, "Author contact details")
     para(doc, f"Xiang Li (first author), Nanchang University, 999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China. E-mail: {FIRST_AUTHOR_EMAIL}. ORCID: {FIRST_AUTHOR_ORCID}.")
-    para(doc, "Derong Xu (corresponding author), Nanchang University, 999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China. E-mail: [to be completed]. ORCID: [to be completed].")
+    para(doc, f"Derong Xu (corresponding author), Nanchang University, 999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China. E-mail: {CORRESPONDING_EMAIL}. ORCID: {CORRESPONDING_ORCID}.")
     doc.save(str(path))
 
 
@@ -263,7 +265,7 @@ def write_checklists(pkg: Path):
     checklist = """# CBC 投稿检查清单
 
 ## 投稿前必须完成
-- [ ] 填写通讯作者徐德荣的邮箱和 ORCID。
+- [x] 通讯作者徐德荣信息已记录：xudr@ncu.edu.cn；ORCID：0000-0002-3991-6329。
 - [x] 第一作者李响信息已记录：ncu_lixiang@163.com；0009-0007-5283-0857。
 - [x] 单位和通信地址已确认：Nanchang University, 999 Xuefu Avenue, Honggutan District, Nanchang, Jiangxi 330031, China。
 - [x] 基金声明已确认：无专项基金或其他资助。
@@ -272,7 +274,7 @@ def write_checklists(pkg: Path):
 - [x] 稿件状态已确认：未发表，且未在其他期刊同时投稿。
 - [x] AI 使用声明措辞已确认，并已写入稿件和 Declarations。
 - [x] Scheme C 原因已写入：衍生缓存与 checkpoint 可由公开原始数据和代码重生成，并在合理请求下提供。
-- [ ] 填写 Cover Letter 中的投稿日期。
+- [x] Cover Letter 投稿日期已填写：December 22, 2026。
 - [x] 推荐审稿人：CBC Guide for Authors 未列为必填；若投稿系统不强制要求则留空。
 - [ ] 确认 Graphical Abstract 和图件不含需要第三方许可的材料。
 
@@ -333,7 +335,7 @@ def write_checklists(pkg: Path):
 | 顺序 | 姓名 | 角色 | 单位 | 邮箱 | ORCID |
 |---:|---|---|---|---|---|
 | 1 | 李响 | 第一作者 | {AFFILIATION} | {FIRST_AUTHOR_EMAIL} | {FIRST_AUTHOR_ORCID} |
-| 2 | 徐德荣 | 通讯作者 | {AFFILIATION} | [待补充] | [待补充] |
+| 2 | 徐德荣 | 通讯作者 | {AFFILIATION} | {CORRESPONDING_EMAIL} | {CORRESPONDING_ORCID} |
 
 ## 推荐审稿人（可选）
 
@@ -353,18 +355,10 @@ def write_checklists(pkg: Path):
 
 - 通讯作者：徐德荣。
 - 单位：{AFFILIATION}。
-- 邮箱：[待补充]。
+- 邮箱：{CORRESPONDING_EMAIL}。
+- ORCID：{CORRESPONDING_ORCID}。
 """
     (internal / "作者与审稿人信息.md").write_text(info, encoding="utf-8")
-
-    placeholders = """# 仍需作者补充的信息
-
-1. 通讯作者徐德荣的邮箱和 ORCID。
-2. Cover Letter 中的投稿日期。
-
-以上两项完成后即可上传投稿；其余 CBC 格式项目已准备完毕。
-"""
-    (internal / "待补信息.md").write_text(placeholders, encoding="utf-8")
 
     data_statement = """# 数据可用性声明（CBC Scheme C）
 
@@ -391,6 +385,7 @@ def main():
         "Internal_Checklists/Submission_Checklist.md",
         "Internal_Checklists/Author_and_Reviewer_Info.md",
         "Internal_Checklists/Placeholders_to_Complete.md",
+        "Internal_Checklists/待补信息.md",
         "Internal_Checklists/Data_Availability_Statement_CBC.md",
     ]
     for rel in legacy_files:
@@ -494,12 +489,11 @@ def main():
 
 - `投稿检查清单.md` — 投稿前核对清单。
 - `作者与审稿人信息.md` — 作者信息与可选审稿人模板。
-- `待补信息.md` — 仍需作者补充的项目。
 - `数据可用性声明_SchemeC.md` — Scheme C 数据可用性声明。
 
-## 投稿前仍需完成
+## 投稿状态
 
-请查看 `Internal_Checklists/待补信息.md`。目前只需补充通讯作者徐德荣的邮箱和 ORCID，以及 Cover Letter 的投稿日期；推荐审稿人栏可留空。投稿系统中请选择 **Subscription / non-OA** 模式。
+目前所有必填作者信息、单位、基金、利益冲突、AI 使用声明、Scheme C 声明和投稿日期均已补齐；推荐审稿人栏可留空。投稿系统中请选择 **Subscription / non-OA** 模式。
 """
     (pkg / "投稿包说明.md").write_text(readme, encoding="utf-8")
 
