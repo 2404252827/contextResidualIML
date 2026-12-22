@@ -96,7 +96,8 @@ def main():
 
     keyword_line = ordered_paragraphs[keywords_idx]
     keywords = [k.strip() for k in keyword_line.split(":", 1)[1].split(";") if k.strip()]
-    check(1 <= len(keywords) <= 7, f"keyword count outside 1-7: {len(keywords)}")
+    check(len(keywords) == 6, f"keyword count must be 6, got {len(keywords)}")
+    check("robustness" not in keywords, "unexpected robustness keyword remains")
     for kw in keywords:
         check(" and " not in kw.lower() and " of " not in kw.lower(), f"keyword contains disallowed connector: {kw}")
 

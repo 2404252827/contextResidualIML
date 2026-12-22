@@ -136,7 +136,7 @@ def make_title_page(path: Path):
     para(doc, f"Derong Xu (corresponding author)\nNanchang University\nE-mail: {CORRESPONDING_EMAIL}\nORCID: {CORRESPONDING_ORCID}")
     para(doc, "*Corresponding author. Responsibility includes communication during peer review, publication, and post-publication inquiries.")
     heading(doc, "Keywords")
-    para(doc, "nanopore direct RNA sequencing; m6A; multiple-instance learning; read-context Transformer; calibration; domain generalization; robustness")
+    para(doc, "nanopore direct RNA sequencing; m6A; multiple-instance learning; read-context Transformer; calibration; domain generalization")
     heading(doc, "Manuscript information")
     para(doc, "Main figures: 5 (Figures 1–5)\nSupplementary figures: 1 (Supplementary Figure S1)\nMain tables: 3 (Tables 1–3)\nAppendix tables: 5 (Tables B.1–B.4 and C.1)\nReferences: 36\nCode repository: https://github.com/2404252827/contextResidualIML")
     doc.save(str(path))
@@ -280,7 +280,7 @@ def write_checklists(pkg: Path):
 
 ## 格式检查已完成
 - [x] 摘要不超过 250 词，且无引用。
-- [x] 7 个英文关键词，不含违规的 “and” 或 “of” 组合。
+- [x] 6 个英文关键词，不含违规的 “and” 或 “of” 组合。
 - [x] 5 条 Highlights，每条不超过 85 个字符（含空格）。
 - [x] 公式可编辑，编号为 (1)–(8)，附录公式为 (A.1)。
 - [x] 表格可编辑，编号为 Tables 1–3、B.1–B.4 和 C.1，无竖线和阴影。

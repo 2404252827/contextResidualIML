@@ -116,6 +116,10 @@ def main():
         if author_par is not None:
             sup = [r.text for r in author_par.runs if r.font.superscript]
             check(any("a" in x for x in sup) and any("*" in x for x in sup), "title page author superscripts missing")
+        keywords_line = next((p.text.strip() for p in title_doc.paragraphs if p.text.strip().startswith("nanopore direct RNA sequencing;")), "")
+        title_keywords = [k.strip() for k in keywords_line.split(";") if k.strip()]
+        check(len(title_keywords) == 6, f"title page keyword count must be 6, got {len(title_keywords)}")
+        check("robustness" not in title_keywords, "title page still contains robustness keyword")
 
     highlights_path = pkg / "Required_Upload" / "Highlights_CBC.docx"
     if highlights_path.exists():
